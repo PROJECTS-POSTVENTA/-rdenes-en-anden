@@ -87,6 +87,11 @@ label.l{display:block;font-weight:600;margin:14px 0 6px}
       <label class="l" for="otro">¿Cuál?</label>
       <input class="in" id="otro" placeholder="Escribe la ubicación">
     </div>
+    <label class="l">Estado adicional <span style="font-weight:400;color:var(--mut)">(opcional)</span></label>
+    <div class="chips" id="extra">
+      <button class="chip" data-v="Orden programada">☐ Orden programada</button>
+      <button class="chip" data-v="Devolver a stock">☐ Devolver a stock</button>
+    </div>
     <div class="acts"><button class="btn" id="save1">Guardar orden</button><button class="btn g" id="clr1">Limpiar</button></div>
     <div class="msg" id="m1"></div>
   </div>
@@ -133,6 +138,10 @@ td.iso-c{font-weight:800;word-break:break-all}
 .count{color:var(--mut);font-size:14px}
 .sync{font-size:13px;color:var(--mut);margin-top:10px}
 .filt{margin-bottom:12px}.filt b{margin-left:6px;background:var(--yel);color:#111;border-radius:12px;padding:1px 8px;font-size:13px}
+td .xs{min-height:40px;padding:6px 8px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:600;max-width:100%}
+td .xs.on1{border-color:var(--blue);background:light-dark(#e6f0fa,#13314f)}td .xs.on2{border-color:#c77700;background:light-dark(#fff3d6,#3d2c08)}
+td .xt{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+#extra .chip.on{background:var(--yel);color:#111;border-color:#111}
 td.st{font-weight:600;font-size:14px}td.st.a{color:var(--blue)}:root[data-theme=dark] td.st.a{color:#7fb6ff}td.st.d{color:var(--mut)}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-weight:600}.tools .in{max-width:none}}
 </style>
@@ -201,7 +210,7 @@ const isoDe=raw=>{const t=String(raw||'').trim();
   if(/^\d+$/.test(t))return 'ISO'+t;
   return t.toUpperCase()};
 
-const COLS={ordenes:[['fecha','Fecha'],['hora','Hora'],['iso','ISO'],['ubicacion','Ubicación'],['estado','Estado']],
+const COLS={ordenes:[['fecha','Fecha'],['hora','Hora'],['iso','ISO'],['ubicacion','Ubicación'],['extra','Estado adicional'],['estado','Estado']],
             despachados:[['fecha','Fecha'],['hora','Hora'],['iso','ISO'],['anden','Andén'],['vehiculo','Vehículo']]};
 const data={ordenes:[],despachados:[]};
 let view='ordenes',db=null,filtro='anden';
@@ -226,6 +235,11 @@ const route=()=>{view=location.hash==='#despachados'?'despachados':'ordenes';
   $('buscar').value='';render();setTimeout(()=>$(view==='ordenes'?'q1':'q2').focus(),50)};
 addEventListener('hashchange',route);
 
+/* Estado adicional (Orden programada / Devolver a stock): se puede marcar al ingresar o cambiar después en la tabla */
+const EXTRAS=['Orden programada','Devolver a stock'];
+const celdaExtra=r=>`<td><select class="xs ${r.extra==='Orden programada'?'on1':r.extra==='Devolver a stock'?'on2':''}" data-xid="${esc(r.id)}" aria-label="Estado adicional">`
+  +`<option value="">— Sin marcar —</option>`+EXTRAS.map(x=>`<option${r.extra===x?' selected':''}>${x}</option>`).join('')+`</select>`
+  +(r.extra&&r.extra_fecha?`<span class="xt">${esc(r.extra_fecha)} ${esc(r.extra_hora)}</span>`:'')+`</td>`;
 /* Tabla */
 function render(){const cols=COLS[view],q=$('buscar').value.trim().toLowerCase();
   $('filt').classList.toggle('hide',view!=='ordenes');
@@ -234,7 +248,7 @@ function render(){const cols=COLS[view],q=$('buscar').value.trim().toLowerCase()
   const base=view==='ordenes'?filasOrdenes():data[view].slice();
   const rows=base.sort((a,b)=>b.ts-a.ts).filter(r=>!q||String(r.iso).toLowerCase().includes(q));
   $('tbl').tHead.innerHTML='<tr>'+cols.map(c=>`<th>${c[1]}</th>`).join('')+'<th></th></tr>';
-  $('tbl').tBodies[0].innerHTML=rows.length?rows.map(r=>'<tr>'+cols.map(([k])=>`<td class="${k==='iso'?'iso-c':(k==='fecha'||k==='hora')?'t':k==='estado'?(r._d?'st d':'st a'):''}">${esc(r[k])}</td>`).join('')+`<td><button class="del" data-id="${esc(r.id)}" aria-label="Eliminar">✕</button></td></tr>`).join('')
+  $('tbl').tBodies[0].innerHTML=rows.length?rows.map(r=>'<tr>'+cols.map(([k])=>k==='extra'?celdaExtra(r):`<td class=""${k==='iso'?'iso-c':(k==='fecha'||k==='hora')?'t':k==='estado'?(r._d?'st d':'st a'):''}">${esc(r[k])}</td>`).join('')+`<td><button class="del" data-id="${esc(r.id)}" aria-label="Eliminar">✕</button></td></tr>`).join('')
     :`<tr><td class="empty" colspan="${cols.length+1}">${q?'Sin resultados para esa ISO.':view==='ordenes'&&filtro==='anden'&&data.ordenes.length?'No quedan órdenes en andén: todas fueron despachadas.':view==='ordenes'&&filtro==='desp'?'Aún no hay órdenes despachadas.':'Aún no hay registros. Escanea el primer QR arriba.'}</td></tr>`;
   $('cnt').textContent=`${rows.length} mostrados · ${data[view].length} en total`}
 document.querySelectorAll('#filt .chip').forEach(c=>c.addEventListener('click',()=>{filtro=c.dataset.f;
@@ -281,13 +295,17 @@ async function add(col,rec){const d=new Date();rec.ts=d.getTime();rec.fecha=fFec
   data[col].push(rec);saveLocal();render();
   if(db){db.collection(col).doc(rec.id).set(rec).catch(()=>flash('mx','No se pudo guardar en la base compartida. Revisa las reglas de Firestore.',false))}
   return rec}
+let extra='';
+const pintaExtra=()=>document.querySelectorAll('#extra .chip').forEach(x=>{const on=x.dataset.v===extra;x.classList.toggle('on',on);x.textContent=(on?'☑ ':'☐ ')+x.dataset.v});
+document.querySelectorAll('#extra .chip').forEach(c=>c.addEventListener('click',()=>{extra=extra===c.dataset.v?'':c.dataset.v;pintaExtra()}));
 $('save1').addEventListener('click',async()=>{const raw=$('q1').value.trim();
   if(!raw)return flash('m1','Falta escanear el QR.',false);
   if(!ubi)return flash('m1','Selecciona una ubicación.',false);
   let u=ubi;if(u==='Otro'){u=$('otro').value.trim();if(!u)return flash('m1','Escribe cuál es la otra ubicación.',false)}
-  const r=await add('ordenes',{iso:isoDe(raw),qr:raw,ubicacion:u});
-  flash('m1',`Orden ${r.iso} guardada en ${u} · ${r.fecha} ${r.hora}`,true);
-  $('q1').value='';showIso('1');$('q1').focus()});
+  const now=new Date();
+  const r=await add('ordenes',{iso:isoDe(raw),qr:raw,ubicacion:u,extra,extra_fecha:extra?fFecha(now):'',extra_hora:extra?fHora(now):''});
+  flash('m1',`Orden ${r.iso} guardada en ${u}${extra?' · '+extra:''} · ${r.fecha} ${r.hora}`,true);
+  extra='';pintaExtra();$('q1').value='';showIso('1');$('q1').focus()});
 $('save2').addEventListener('click',async()=>{const raw=$('q2').value.trim(),a=$('anden').value.trim(),v=$('veh').value.trim().toUpperCase();
   if(!raw)return flash('m2','Falta escanear el QR.',false);
   if(!lado)return flash('m2','Selecciona Lado A, Lado B o Nave 5.',false);
@@ -297,13 +315,19 @@ $('save2').addEventListener('click',async()=>{const raw=$('q2').value.trim(),a=$
   const r=await add('despachados',{iso,qr:raw,anden:`${lado} - ${a}`,sector:lado,num_anden:a,vehiculo:v});
   flash('m2',`Repite ${r.iso} despachado · Andén ${r.anden} · ${v} · ${r.fecha} ${r.hora}. `+(abiertas?'Salió de Órdenes en Andén (queda en el histórico).':'Aviso: esta ISO no estaba en Órdenes en Andén.'),true);
   $('q2').value='';showIso('2');$('q2').focus()});
-$('clr1').addEventListener('click',()=>{$('q1').value='';$('otro').value='';ubi='';showIso('1');$('otroBox').classList.add('hide');
+$('clr1').addEventListener('click',()=>{extra='';pintaExtra();$('q1').value='';$('otro').value='';ubi='';showIso('1');$('otroBox').classList.add('hide');
   document.querySelectorAll('#ubi .chip').forEach(x=>x.classList.remove('on'));$('m1').textContent=''});
 let lado='';
 document.querySelectorAll('#lado .chip').forEach(c=>c.addEventListener('click',()=>{lado=c.dataset.v;
   document.querySelectorAll('#lado .chip').forEach(x=>x.classList.toggle('on',x===c));$('anden').focus()}));
 $('clr2').addEventListener('click',()=>{lado='';document.querySelectorAll('#lado .chip').forEach(x=>x.classList.remove('on'));['q2','anden','veh'].forEach(i=>$(i).value='');showIso('2');$('m2').textContent=''});
 
+$('tbl').addEventListener('change',e=>{const s=e.target.closest('.xs');if(!s)return;
+  const o=data.ordenes.find(x=>x.id===s.dataset.xid);if(!o)return;const d=new Date();
+  const upd={extra:s.value,extra_fecha:s.value?fFecha(d):'',extra_hora:s.value?fHora(d):''};
+  Object.assign(o,upd);saveLocal();render();
+  flash('mx',s.value?`${o.iso} marcada como "${s.value}".`:`${o.iso} sin estado adicional.`,true);
+  if(db){db.collection('ordenes').doc(o.id).set(upd,{merge:true}).catch(()=>flash('mx','No se pudo guardar el cambio en la base compartida.',false))}});
 /* Eliminar (con confirmación en la misma fila) */
 $('tbl').addEventListener('click',async e=>{const b=e.target.closest('.del');if(!b)return;
   if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='¿Borrar?';b.style.color='#c8102e';setTimeout(()=>{if(b.isConnected){b.dataset.c='';b.textContent='✕';b.style.color=''}},3000);return}
@@ -317,7 +341,7 @@ $('xls').addEventListener('click',async()=>{
   const src=view==='ordenes'?filasOrdenes():data[view].slice();
   const rows=src.sort((a,b)=>a.ts-b.ts).filter(r=>!q||String(r.iso).toLowerCase().includes(q))
     .map(r=>view==='ordenes'
-      ?{'Fecha ingreso':r.fecha,'Hora ingreso':r.hora,'ISO':r.iso,'Ubicación':r.ubicacion,'Estado':r._d?'Despachada':'En andén',
+      ?{'Fecha ingreso':r.fecha,'Hora ingreso':r.hora,'ISO':r.iso,'Ubicación':r.ubicacion,'Estado adicional':r.extra||'','Fecha estado adicional':r.extra?`${r.extra_fecha||''} ${r.extra_hora||''}`.trim():'','Estado':r._d?'Despachada':'En andén',
         'Fecha despacho':r._d?r._d.fecha:'','Hora despacho':r._d?r._d.hora:'','Andén despacho':r._d?r._d.anden:'','Vehículo':r._d?r._d.vehiculo:'','QR completo':r.qr}
       :Object.fromEntries([...cols.map(([k,l])=>[l,r[k]]),['QR completo',r.qr]]));
   if(!rows.length)return flash('mx','No hay registros para exportar.',false);
