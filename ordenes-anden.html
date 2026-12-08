@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Órdenes en Andén</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: directo, de bodega, sin adornos. IDEA: etiqueta de autoservicio IKEA (pasillo/ubicación).
+   PICTURE: el propio formulario de lectura. COLOUR: azul #0058A3, amarillo #FFDB00, blanco.
+   TYPE: Noto Sans 800/400. LAYOUT: barra azul, pestañas, tarjeta de lectura, tabla de registros. */
+:root{color-scheme:light dark;--blue:#0058A3;--yel:#FFDB00;--bg:light-dark(#f5f5f5,#0f1620);--card:light-dark(#fff,#18222e);--ink:light-dark(#111,#eef2f6);--mut:light-dark(#555,#a7b3c0);--line:light-dark(#dfdfdf,#2b3846)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans",Verdana,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.1;margin:0;text-wrap:balance}
+button,input{font:inherit;font-size:16px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--blue);color:#fff;padding:14px max(4vw,16px) 0}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:12px}
+.mark{background:var(--yel);color:var(--blue);font-weight:800;font-size:20px;padding:4px 12px;border-radius:50%/40%;border:3px solid var(--yel);box-shadow:inset 0 0 0 2px var(--blue)}
+.logo h1{font-size:clamp(22px,4vw,30px);font-weight:800}
+.clock{font-weight:600;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.12);padding:6px 12px;border-radius:8px;white-space:nowrap}
+nav{display:flex;gap:4px;margin-top:14px}
+nav a{color:#fff;text-decoration:none;font-weight:600;padding:12px 18px;border-radius:10px 10px 0 0;min-height:44px}
+nav a.on{background:var(--bg);color:var(--ink);box-shadow:inset 0 4px 0 var(--yel)}
+</style>
+<header>
+  <div class="top">
+    <div class="logo"><span class="mark">ANDÉN</span><h1 id="ttl">Órdenes en Andén</h1></div>
+    <div class="clock" id="clock">--</div>
+  </div>
+  <nav><a href="#ordenes" id="t1">Órdenes en Andén</a><a href="#despachados" id="t2">Repites despachados</a></nav>
+</header>
+
+<style>
+main{padding:20px max(4vw,16px) 48px;max-width:1240px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,26px);margin-bottom:18px}
+.card h2{font-size:22px;font-weight:800;margin-bottom:4px}
+.sub{color:var(--mut);margin:0 0 16px}
+label.l{display:block;font-weight:600;margin:14px 0 6px}
+.in{width:100%;min-height:48px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.in:focus,button:focus-visible,nav a:focus-visible{outline:3px solid var(--yel);outline-offset:2px;border-color:var(--blue)}
+.qrrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.btn{min-height:48px;padding:10px 18px;border:0;border-radius:24px;font-weight:700;cursor:pointer;background:var(--blue);color:#fff}
+.btn.y{background:var(--yel);color:#111}
+.btn.g{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.iso{margin-top:12px;padding:14px 16px;border-radius:10px;background:var(--yel);color:#111;font-weight:800;font-size:clamp(20px,4vw,28px);word-break:break-all;display:none}
+.iso small{display:block;font-size:13px;font-weight:600;opacity:.75}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:48px;padding:10px 18px;border-radius:24px;border:2px solid var(--blue);background:transparent;color:var(--ink);font-weight:700;cursor:pointer}
+.chip.on{background:var(--blue);color:#fff}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.msg{min-height:24px;margin-top:10px;font-weight:600}
+.msg.ok{color:light-dark(#0a7a32,#5fd58a)}.msg.err{color:light-dark(#c8102e,#ff7a7a)}
+.hide{display:none!important}
+@media(max-width:600px){.row2{grid-template-columns:1fr}.qrrow{grid-template-columns:1fr}}
+</style>
+<main>
+<!-- PÁGINA 1 -->
+<section id="p1">
+  <div class="card">
+    <h2>Nueva orden en andén</h2>
+    <p class="sub">Escanea el QR con la pistola lectora o toma una foto del código. Fecha y hora se registran solas.</p>
+    <label class="l" for="q1">Código QR</label>
+    <div class="qrrow">
+      <input class="in" id="q1" placeholder="Escanea o escribe aquí y presiona Enter" autocomplete="off">
+      <button class="btn y" data-cam="q1">📷 Escanear</button>
+    </div>
+    <div class="iso" id="iso1"><small>ISO leída</small><span></span></div>
+    <label class="l">Ubicación</label>
+    <div class="chips" id="ubi">
+      <button class="chip" data-v="Andén Repites">Andén Repites</button>
+      <button class="chip" data-v="4A">4A</button>
+      <button class="chip" data-v="Nave 5">Nave 5</button>
+      <button class="chip" data-v="Otro">Otro</button>
+    </div>
+    <div id="otroBox" class="hide">
+      <label class="l" for="otro">¿Cuál?</label>
+      <input class="in" id="otro" placeholder="Escribe la ubicación">
+    </div>
+    <div class="acts"><button class="btn" id="save1">Guardar orden</button><button class="btn g" id="clr1">Limpiar</button></div>
+    <div class="msg" id="m1"></div>
+  </div>
+</section>
+
+<!-- PÁGINA 2 -->
+<section id="p2" class="hide">
+  <div class="card">
+    <h2>Repites despachados</h2>
+    <p class="sub">Escanea el QR del repite y completa andén y vehículo. Fecha y hora se registran solas.</p>
+    <label class="l" for="q2">Código QR</label>
+    <div class="qrrow">
+      <input class="in" id="q2" placeholder="Escanea o escribe aquí y presiona Enter" autocomplete="off">
+      <button class="btn y" data-cam="q2">📷 Escanear</button>
+    </div>
+    <div class="iso" id="iso2"><small>ISO leída</small><span></span></div>
+    <label class="l">Sector del andén</label>
+    <div class="chips" id="lado">
+      <button class="chip" data-v="Lado A">Lado A</button>
+      <button class="chip" data-v="Lado B">Lado B</button>
+      <button class="chip" data-v="Nave 5">Nave 5</button>
+    </div>
+    <div class="row2">
+      <div><label class="l" for="anden">N° de andén</label><input class="in" id="anden" inputmode="numeric" placeholder="Ej: 12"></div>
+      <div><label class="l" for="veh">Vehículo / patente</label><input class="in" id="veh" placeholder="Ej: ABCD12" style="text-transform:uppercase"></div>
+    </div>
+    <div class="acts"><button class="btn" id="save2">Guardar despacho</button><button class="btn g" id="clr2">Limpiar</button></div>
+    <div class="msg" id="m2"></div>
+  </div>
+</section>
+
+<style>
+.listhead{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
+.listhead h2{font-size:20px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;flex:1;justify-content:flex-end}
+.tools .in{max-width:320px;min-height:44px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--line);padding:8px}
+td{border-bottom:1px solid var(--line);padding:10px 8px;vertical-align:top}
+td.t{white-space:nowrap;font-variant-numeric:tabular-nums}
+td.iso-c{font-weight:800;word-break:break-all}
+.del{background:none;border:0;color:var(--mut);cursor:pointer;min-width:44px;min-height:44px;font-size:18px}
+.empty{color:var(--mut);padding:24px 8px;text-align:center}
+.count{color:var(--mut);font-size:14px}
+.sync{font-size:13px;color:var(--mut);margin-top:10px}
+.filt{margin-bottom:12px}.filt b{margin-left:6px;background:var(--yel);color:#111;border-radius:12px;padding:1px 8px;font-size:13px}
+td.st{font-weight:600;font-size:14px}td.st.a{color:var(--blue)}:root[data-theme=dark] td.st.a{color:#7fb6ff}td.st.d{color:var(--mut)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-weight:600}.tools .in{max-width:none}}
+</style>
+<div class="card">
+  <div class="listhead">
+    <div><h2 id="lt">Registros</h2><span class="count" id="cnt"></span></div>
+    <div class="tools">
+      <input class="in" id="buscar" placeholder="🔎 Buscar ISO (ej: ISO2008351 o 2008351)" autocomplete="off">
+      <button class="btn y" id="xls">Exportar Excel</button>
+    </div>
+  </div>
+  <div class="chips filt" id="filt">
+    <button class="chip on" data-f="anden">En andén <b id="nA">0</b></button>
+    <button class="chip" data-f="desp">Despachadas <b id="nD">0</b></button>
+    <button class="chip" data-f="todas">Histórico completo <b id="nT">0</b></button>
+  </div>
+  <div class="scroll"><table class="stack" id="tbl"><thead></thead><tbody></tbody></table></div>
+  <div class="msg" id="mx"></div>
+  <div class="sync" id="sync">Guardando en este dispositivo…</div>
+</div>
+</main>
+<style>
+#scan{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
+#reader{width:min(92vw,460px);background:#000;border-radius:14px;overflow:hidden;border:4px solid var(--yel)}
+#scan p{color:#fff;margin:0;text-align:center}
+</style>
+<div id="scan" class="hide">
+  <p><b>Apunta la cámara al código QR</b></p>
+  <div id="reader"></div>
+  <div class="acts" style="margin:0"><button class="btn y" id="scanFoto">Usar foto</button><button class="btn g" id="scanClose" style="color:#fff">Cerrar</button></div>
+</div>
+<input type="file" id="camfile" accept="image/*" capture="environment" class="hide">
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ===== PEGA AQUÍ LA CONFIGURACIÓN DE TU PROYECTO FIREBASE ===== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCUx45ytRqI-Gy_M_oXlD2JobdgjNPxhnE",
+  authDomain: "postventa-bb90f.firebaseapp.com",
+  projectId: "postventa-bb90f",
+  storageBucket: "postventa-bb90f.firebasestorage.app",
+  messagingSenderId: "325760295858",
+  appId: "1:325760295858:web:3ed0a578ad20702c36baab"
+};
+/* ============================================================== */
+</script>
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+{
+const $=s=>document.getElementById(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const fFecha=d=>`${p2(d.getDate())}-${p2(d.getMonth()+1)}-${d.getFullYear()}`;
+const fHora=d=>`${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+const tick=()=>{const d=new Date();$('clock').textContent=fFecha(d)+'  '+fHora(d)};tick();setInterval(tick,1000);
+
+/* La ISO completa, tal como en la etiqueta: "ISO2008351".
+   Si el QR trae "ISO 2008351", "ISO:2008351" o solo "2008351", siempre se guarda como ISO + número. */
+const isoDe=raw=>{const t=String(raw||'').trim();
+  const m=t.match(/ISO\s*[:#=\-]?\s*(\d+)/i);if(m)return 'ISO'+m[1];
+  if(/^\d+$/.test(t))return 'ISO'+t;
+  return t.toUpperCase()};
+
+const COLS={ordenes:[['fecha','Fecha'],['hora','Hora'],['iso','ISO'],['ubicacion','Ubicación'],['estado','Estado']],
+            despachados:[['fecha','Fecha'],['hora','Hora'],['iso','ISO'],['anden','Andén'],['vehiculo','Vehículo']]};
+const data={ordenes:[],despachados:[]};
+let view='ordenes',db=null,filtro='anden';
+
+/* Una orden queda despachada cuando la misma ISO entra a Repites despachados después de su ingreso.
+   Nada se borra: la orden solo sale de la vista "En andén" y queda en el histórico. */
+const despachoDe=o=>{let b=null;for(const d of data.despachados)if(d.iso===o.iso&&d.ts>=o.ts&&(!b||d.ts<b.ts))b=d;return b};
+const conEstado=o=>{const d=despachoDe(o);return Object.assign({},o,d?{estado:`Despachada ${d.fecha} ${d.hora} · Andén ${d.anden} · ${d.vehiculo}`,_d:d}:{estado:'En andén',_d:null})};
+const filasOrdenes=()=>data.ordenes.map(conEstado).filter(r=>filtro==='todas'||(filtro==='anden'?!r._d:!!r._d));
+
+/* Almacenamiento local (respaldo) */
+const LK='ordenesAnden.v1';
+try{const s=JSON.parse(localStorage.getItem(LK)||'null');if(s){data.ordenes=s.ordenes||[];data.despachados=s.despachados||[]}}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify(data))}catch(e){}};
+
+/* Navegación */
+const route=()=>{view=location.hash==='#despachados'?'despachados':'ordenes';
+  $('p1').classList.toggle('hide',view!=='ordenes');$('p2').classList.toggle('hide',view!=='ordenes'?false:true);
+  $('t1').classList.toggle('on',view==='ordenes');$('t2').classList.toggle('on',view==='despachados');
+  $('ttl').textContent=view==='ordenes'?'Órdenes en Andén':'Repites despachados';
+  $('lt').textContent=view==='ordenes'?'Órdenes registradas':'Repites despachados';
+  $('buscar').value='';render();setTimeout(()=>$(view==='ordenes'?'q1':'q2').focus(),50)};
+addEventListener('hashchange',route);
+
+/* Tabla */
+function render(){const cols=COLS[view],q=$('buscar').value.trim().toLowerCase();
+  $('filt').classList.toggle('hide',view!=='ordenes');
+  if(view==='ordenes'){const all=data.ordenes.map(conEstado),na=all.filter(r=>!r._d).length;
+    $('nA').textContent=na;$('nD').textContent=all.length-na;$('nT').textContent=all.length}
+  const base=view==='ordenes'?filasOrdenes():data[view].slice();
+  const rows=base.sort((a,b)=>b.ts-a.ts).filter(r=>!q||String(r.iso).toLowerCase().includes(q));
+  $('tbl').tHead.innerHTML='<tr>'+cols.map(c=>`<th>${c[1]}</th>`).join('')+'<th></th></tr>';
+  $('tbl').tBodies[0].innerHTML=rows.length?rows.map(r=>'<tr>'+cols.map(([k])=>`<td class="${k==='iso'?'iso-c':(k==='fecha'||k==='hora')?'t':k==='estado'?(r._d?'st d':'st a'):''}">${esc(r[k])}</td>`).join('')+`<td><button class="del" data-id="${esc(r.id)}" aria-label="Eliminar">✕</button></td></tr>`).join('')
+    :`<tr><td class="empty" colspan="${cols.length+1}">${q?'Sin resultados para esa ISO.':view==='ordenes'&&filtro==='anden'&&data.ordenes.length?'No quedan órdenes en andén: todas fueron despachadas.':view==='ordenes'&&filtro==='desp'?'Aún no hay órdenes despachadas.':'Aún no hay registros. Escanea el primer QR arriba.'}</td></tr>`;
+  $('cnt').textContent=`${rows.length} mostrados · ${data[view].length} en total`}
+document.querySelectorAll('#filt .chip').forEach(c=>c.addEventListener('click',()=>{filtro=c.dataset.f;
+  document.querySelectorAll('#filt .chip').forEach(x=>x.classList.toggle('on',x===c));render()}));
+$('buscar').addEventListener('input',render);
+
+/* Lectura QR */
+const showIso=(n)=>{const v=$('q'+n).value,b=$('iso'+n);if(v.trim()){b.style.display='block';b.querySelector('span').textContent=isoDe(v)}else b.style.display='none'};
+['1','2'].forEach(n=>{$('q'+n).addEventListener('input',()=>showIso(n));
+  $('q'+n).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();showIso(n);
+    if(n==='2')$('anden').focus();}})});
+let camTarget='q1';
+let qr=null;
+const pickFoto=()=>{$('camfile').value='';$('camfile').click()};
+const closeScan=async()=>{if(qr){try{await qr.stop()}catch(_){}try{qr.clear()}catch(_){}qr=null}$('scan').classList.add('hide')};
+const gotCode=async txt=>{await closeScan();const n=camTarget.slice(1);$(camTarget).value=txt;showIso(n);flash('m'+n,'QR leído ✔',true);if(n==='2')$('anden').focus()};
+document.querySelectorAll('[data-cam]').forEach(b=>b.addEventListener('click',async()=>{camTarget=b.dataset.cam;
+  if(!window.Html5Qrcode||!navigator.mediaDevices)return pickFoto();
+  $('scan').classList.remove('hide');
+  try{qr=new Html5Qrcode('reader');await qr.start({facingMode:'environment'},{fps:12,qrbox:(w,h)=>{const s=Math.floor(Math.min(w,h)*.75);return{width:s,height:s}}},t=>gotCode(t),()=>{})}
+  catch(e){await closeScan();flash('m'+camTarget.slice(1),'No se pudo abrir la cámara en vivo (revisa el permiso). Usa una foto.',false);pickFoto()}}));
+$('scanClose').addEventListener('click',closeScan);
+$('scanFoto').addEventListener('click',async()=>{await closeScan();pickFoto()});
+$('camfile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const n=camTarget.slice(1),m=$('m'+n);
+  m.className='msg';m.textContent='Leyendo QR…';
+  try{const img=await createImageBitmap(f);let txt=null;
+    if('BarcodeDetector'in window){try{const r=await new BarcodeDetector({formats:['qr_code']}).detect(img);if(r[0])txt=r[0].rawValue}catch(_){}}
+    if(!txt&&window.jsQR){for(const max of [1400,900,2000]){const sc=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+      const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height);const r=jsQR(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'});if(r){txt=r.data;break}}}
+    if(txt){$(camTarget).value=txt;showIso(n);m.className='msg ok';m.textContent='QR leído ✔';if(n==='2')$('anden').focus()}
+    else{m.className='msg err';m.textContent='No se encontró un QR en la foto. Acerca la cámara e intenta otra vez.'}
+  }catch(err){m.className='msg err';m.textContent='No se pudo leer la imagen.'}});
+
+/* Ubicación */
+let ubi='';
+document.querySelectorAll('#ubi .chip').forEach(c=>c.addEventListener('click',()=>{ubi=c.dataset.v;
+  document.querySelectorAll('#ubi .chip').forEach(x=>x.classList.toggle('on',x===c));
+  $('otroBox').classList.toggle('hide',ubi!=='Otro');if(ubi==='Otro')$('otro').focus()}));
+
+/* Guardar */
+const flash=(id,t,ok)=>{const m=$(id);m.className='msg '+(ok?'ok':'err');m.textContent=t};
+async function add(col,rec){const d=new Date();rec.ts=d.getTime();rec.fecha=fFecha(d);rec.hora=fHora(d);
+  rec.id=rec.ts.toString(36)+Math.random().toString(36).slice(2,7);
+  data[col].push(rec);saveLocal();render();
+  if(db){db.collection(col).doc(rec.id).set(rec).catch(()=>flash('mx','No se pudo guardar en la base compartida. Revisa las reglas de Firestore.',false))}
+  return rec}
+$('save1').addEventListener('click',async()=>{const raw=$('q1').value.trim();
+  if(!raw)return flash('m1','Falta escanear el QR.',false);
+  if(!ubi)return flash('m1','Selecciona una ubicación.',false);
+  let u=ubi;if(u==='Otro'){u=$('otro').value.trim();if(!u)return flash('m1','Escribe cuál es la otra ubicación.',false)}
+  const r=await add('ordenes',{iso:isoDe(raw),qr:raw,ubicacion:u});
+  flash('m1',`Orden ${r.iso} guardada en ${u} · ${r.fecha} ${r.hora}`,true);
+  $('q1').value='';showIso('1');$('q1').focus()});
+$('save2').addEventListener('click',async()=>{const raw=$('q2').value.trim(),a=$('anden').value.trim(),v=$('veh').value.trim().toUpperCase();
+  if(!raw)return flash('m2','Falta escanear el QR.',false);
+  if(!lado)return flash('m2','Selecciona Lado A, Lado B o Nave 5.',false);
+  if(!a)return flash('m2','Indica el número de andén.',false);
+  if(!v)return flash('m2','Indica el vehículo.',false);
+  const iso=isoDe(raw),abiertas=data.ordenes.filter(o=>o.iso===iso&&!despachoDe(o)).length;
+  const r=await add('despachados',{iso,qr:raw,anden:`${lado} - ${a}`,sector:lado,num_anden:a,vehiculo:v});
+  flash('m2',`Repite ${r.iso} despachado · Andén ${r.anden} · ${v} · ${r.fecha} ${r.hora}. `+(abiertas?'Salió de Órdenes en Andén (queda en el histórico).':'Aviso: esta ISO no estaba en Órdenes en Andén.'),true);
+  $('q2').value='';showIso('2');$('q2').focus()});
+$('clr1').addEventListener('click',()=>{$('q1').value='';$('otro').value='';ubi='';showIso('1');$('otroBox').classList.add('hide');
+  document.querySelectorAll('#ubi .chip').forEach(x=>x.classList.remove('on'));$('m1').textContent=''});
+let lado='';
+document.querySelectorAll('#lado .chip').forEach(c=>c.addEventListener('click',()=>{lado=c.dataset.v;
+  document.querySelectorAll('#lado .chip').forEach(x=>x.classList.toggle('on',x===c));$('anden').focus()}));
+$('clr2').addEventListener('click',()=>{lado='';document.querySelectorAll('#lado .chip').forEach(x=>x.classList.remove('on'));['q2','anden','veh'].forEach(i=>$(i).value='');showIso('2');$('m2').textContent=''});
+
+/* Eliminar (con confirmación en la misma fila) */
+$('tbl').addEventListener('click',async e=>{const b=e.target.closest('.del');if(!b)return;
+  if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='¿Borrar?';b.style.color='#c8102e';setTimeout(()=>{if(b.isConnected){b.dataset.c='';b.textContent='✕';b.style.color=''}},3000);return}
+  const id=b.dataset.id;data[view]=data[view].filter(r=>r.id!==id);saveLocal();render();
+  if(db){db.collection(view).doc(id).delete().catch(()=>{})}});
+
+/* Exportar Excel */
+$('xls').addEventListener('click',async()=>{
+  if(!window.XLSX)return flash('mx','No se pudo cargar el generador de Excel. Revisa la conexión.',false);
+  const q=$('buscar').value.trim().toLowerCase(),cols=COLS[view];
+  const src=view==='ordenes'?filasOrdenes():data[view].slice();
+  const rows=src.sort((a,b)=>a.ts-b.ts).filter(r=>!q||String(r.iso).toLowerCase().includes(q))
+    .map(r=>view==='ordenes'
+      ?{'Fecha ingreso':r.fecha,'Hora ingreso':r.hora,'ISO':r.iso,'Ubicación':r.ubicacion,'Estado':r._d?'Despachada':'En andén',
+        'Fecha despacho':r._d?r._d.fecha:'','Hora despacho':r._d?r._d.hora:'','Andén despacho':r._d?r._d.anden:'','Vehículo':r._d?r._d.vehiculo:'','QR completo':r.qr}
+      :Object.fromEntries([...cols.map(([k,l])=>[l,r[k]]),['QR completo',r.qr]]));
+  if(!rows.length)return flash('mx','No hay registros para exportar.',false);
+  const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(rows);
+  ws['!cols']=Object.keys(rows[0]).map(k=>({wch:k==='QR completo'?30:k==='ISO'?16:14}));
+  XLSX.utils.book_append_sheet(wb,ws,view==='ordenes'?'Ordenes en Anden':'Repites despachados');
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'}),d=new Date();
+  const name=`${view==='ordenes'?({anden:'Ordenes_en_Anden',desp:'Ordenes_despachadas',todas:'Ordenes_historico'}[filtro]):'Repites_despachados'}_${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.xlsx`;
+  try{const url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+    flash('mx',`Excel generado: ${rows.length} registros.`,true)}
+  catch(err){flash('mx','No se pudo descargar el Excel.',false)}});
+
+route();
+
+/* Base compartida: todos los equipos ven los mismos registros */
+(async()=>{try{
+  if(!window.firebase||!FIREBASE_CONFIG.projectId){$('sync').textContent='⚠ Falta configurar Firebase: los datos se guardan solo en este dispositivo.';return}
+  $('sync').textContent='Conectando con la base compartida…';
+  firebase.initializeApp(FIREBASE_CONFIG);
+  await firebase.auth().signInAnonymously();
+  db=firebase.firestore();
+  try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(_){}
+  ['ordenes','despachados'].forEach(col=>{db.collection(col).orderBy('ts','desc').limit(2000).onSnapshot(s=>{
+    if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;
+    data[col]=s.docs.map(d=>d.data());saveLocal();render();
+    $('sync').textContent=s.metadata&&s.metadata.fromCache?'Sin internet: los cambios se enviarán al volver la conexión.':'✔ Sincronizado: los registros se comparten entre todos los equipos.';return;
+    $('sync').textContent='✔ Sincronizado: los registros se comparten entre todos los equipos.'},
+    ()=>{$('sync').textContent='Sin conexión a la base compartida: guardando en este dispositivo.'})})
+}catch(e){$('sync').textContent='Guardando solo en este dispositivo.'}})();
+}
+</script>
+</body>
+</html>
