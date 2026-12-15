@@ -28,7 +28,8 @@ header{background:var(--blue);color:#fff;padding:14px max(4vw,16px) 0}
 .mark{background:var(--yel);color:var(--blue);font-weight:800;font-size:20px;padding:4px 12px;border-radius:50%/40%;border:3px solid var(--yel);box-shadow:inset 0 0 0 2px var(--blue)}
 .logo h1{font-size:clamp(22px,4vw,30px);font-weight:800}
 .clock{font-weight:600;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.12);padding:6px 12px;border-radius:8px;white-space:nowrap}
-nav{display:flex;gap:4px;margin-top:14px}
+nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+@media(max-width:600px){nav{gap:2px}nav a{flex:1 1 0;text-align:center;padding:10px 6px;font-size:14px;line-height:1.25}}
 nav a{color:#fff;text-decoration:none;font-weight:600;padding:12px 18px;border-radius:10px 10px 0 0;min-height:44px}
 nav a.on{background:var(--bg);color:var(--ink);box-shadow:inset 0 4px 0 var(--yel)}
 </style>
@@ -37,7 +38,7 @@ nav a.on{background:var(--bg);color:var(--ink);box-shadow:inset 0 4px 0 var(--ye
     <div class="logo"><span class="mark">ANDÉN</span><h1 id="ttl">Órdenes en Andén</h1></div>
     <div class="clock" id="clock">--</div>
   </div>
-  <nav><a href="#ordenes" id="t1">Órdenes en Andén</a><a href="#despachados" id="t2">Repites despachados</a></nav>
+  <nav><a href="#ordenes" id="t1">Órdenes en Andén</a><a href="#despachados" id="t2">Repites despachados</a><a href="#programadas" id="t3">📊 Programadas</a></nav>
 </header>
 
 <style>
@@ -140,10 +141,76 @@ td .xs{min-height:40px;padding:6px 8px;border:2px solid var(--line);border-radiu
 td .xs.on1{border-color:var(--blue);background:light-dark(#e6f0fa,#13314f)}td .xs.on2{border-color:#c77700;background:light-dark(#fff3d6,#3d2c08)}
 td .xt{display:block;font-size:12px;color:var(--mut);margin-top:2px}
 #extra .chip.on{background:var(--yel);color:#111;border-color:#111}
+td.obs{min-width:200px}
+.pfil{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-2px 0 12px;padding:10px 12px;border-radius:10px;background:light-dark(#eef4fb,#132433)}
+.pfil label{font-weight:700;font-size:15px}.pfil .in{width:auto;min-height:44px}.pfil .btn{min-height:44px;padding:8px 14px}
+.pfil.act{background:var(--yel);color:#111}.pfil.act .btn{color:#111;border-color:#111}
+.pd{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;min-height:40px;padding:6px 10px;border:2px dashed var(--blue);border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.rc{display:block;width:fit-content;margin:-2px 0 6px;padding:2px 10px;border-radius:6px;font-size:13px;font-weight:800}
+.rc.si{background:#c8102e;color:#fff}.rc.no{background:light-dark(#e8e8e8,#2b3846);color:var(--mut)}
+.pd.vencida{border-color:#c8102e;color:light-dark(#c8102e,#ff8a8a)}
 td.st{font-weight:600;font-size:14px}td.st.a{color:var(--blue)}:root[data-theme=dark] td.st.a{color:#7fb6ff}td.st.d{color:var(--mut)}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-weight:600}.tools .in{max-width:none}}
 </style>
-<div class="card">
+<!-- PÁGINA 3: GRÁFICO -->
+<style>
+.gf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+.gf .in{min-height:44px}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.quick .chip{min-height:40px;padding:6px 14px}
+.kpis{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 8px}
+.kpi{flex:1 1 130px;background:var(--bg);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-size:clamp(26px,6vw,36px);line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--mut)}
+.chart{display:flex;align-items:flex-end;gap:8px;height:280px;padding:28px 4px 0;border-bottom:2px solid var(--ink);overflow-x:auto;overflow-y:hidden}
+.bar{flex:1 0 46px;max-width:90px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:none;border:0;padding:0;cursor:pointer;color:var(--ink);font:inherit}
+.bar .stk{display:flex;flex-direction:column;width:100%;border-radius:6px 6px 0 0;overflow:hidden;transition:height .3s}
+.bar .stk i{display:flex;align-items:center;justify-content:center;width:100%;font-style:normal;font-size:13px;font-weight:800;color:#fff;min-height:3px;border-top:2px solid var(--card)}
+.bar .stk i:first-child{border-top:0}
+.bar .s1{background:#c8102e}.bar .s0{background:var(--blue)}
+.bar.sel .stk{outline:4px solid var(--yel);outline-offset:0}
+.xl span.hoy b,.xl span.hoy{color:#2f7d32;font-weight:800}
+.bar em{font-style:normal;font-weight:800;font-size:15px;margin-bottom:4px;font-variant-numeric:tabular-nums}
+.xl{display:flex;gap:8px;padding:6px 4px 0;overflow:hidden}
+.xl span{flex:1 0 46px;max-width:90px;text-align:center;font-size:12px;color:var(--mut);line-height:1.25}
+.xl span b{display:block;color:var(--ink);font-size:13px}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:10px}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.det{margin-top:16px}.det h3{font-size:18px;margin:0 0 8px}
+.det ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.det li{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px}.det li b{display:block;font-size:16px}
+.gempty{padding:40px 10px;text-align:center;color:var(--mut)}
+</style>
+<section id="p3" class="hide">
+  <div class="card">
+    <h2>Órdenes programadas por fecha</h2>
+    <p class="sub">Cantidad de órdenes marcadas como "Orden programada", agrupadas por la fecha programada. Toca una barra para ver sus ISO.</p>
+    <div class="gf">
+      <div><label class="l" for="gDesde">Desde</label><input type="date" class="in" id="gDesde"></div>
+      <div><label class="l" for="gHasta">Hasta</label><input type="date" class="in" id="gHasta"></div>
+      <div><label class="l" for="gEst">Estado</label>
+        <select class="in" id="gEst"><option value="anden">Solo en andén</option><option value="desp">Solo despachadas</option><option value="todas">Todas</option></select></div>
+      <div><label class="l" for="gUbi">Ubicación</label><select class="in" id="gUbi"><option value="">Todas</option></select></div>
+      <div><label class="l" for="gRec">Reclamo</label><select class="in" id="gRec"><option value="">Todos</option><option value="Sí">Con reclamo</option><option value="No">Sin reclamo</option></select></div>
+    </div>
+    <div class="quick" id="gQuick">
+      <button class="chip" data-q="sem">Esta semana</button>
+      <button class="chip" data-q="14">Próximos 14 días</button>
+      <button class="chip" data-q="mes">Este mes</button>
+      <button class="chip on" data-q="todo">Todas las fechas</button>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b id="kTot">0</b><span>órdenes programadas</span></div>
+      <div class="kpi"><b id="kHoy">0</b><span>programadas para hoy</span></div>
+      <div class="kpi"><b id="kVen">0</b><span>vencidas y aún en andén</span></div>
+      <div class="kpi"><b id="kRec" style="color:#c8102e">0</b><span>con reclamo</span></div>
+    </div>
+    <div class="chart" id="chart"></div>
+    <div class="xl" id="xl"></div>
+    <div class="leg"><span><i style="background:#c8102e"></i>Con reclamo</span><span><i style="background:var(--blue)"></i>Sin reclamo</span><span><i style="background:var(--yel)"></i>Seleccionada</span><span style="color:#2f7d32;font-weight:800">Fecha en verde = hoy</span></div>
+    <div class="det" id="det"></div>
+  </div>
+</section>
+
+<div class="card" id="listCard">
   <div class="listhead">
     <div><h2 id="lt">Registros</h2><span class="count" id="cnt"></span></div>
     <div class="tools">
@@ -155,6 +222,11 @@ td.st{font-weight:600;font-size:14px}td.st.a{color:var(--blue)}:root[data-theme=
     <button class="chip on" data-f="anden">En andén <b id="nA">0</b></button>
     <button class="chip" data-f="desp">Despachadas <b id="nD">0</b></button>
     <button class="chip" data-f="todas">Histórico completo <b id="nT">0</b></button>
+  </div>
+  <div class="pfil" id="pfil">
+    <label for="fProg">📅 Órdenes programadas para:</label>
+    <input type="date" class="in" id="fProg">
+    <button class="btn g" id="fProgX">Quitar filtro</button>
   </div>
   <div class="scroll"><table class="stack" id="tbl"><thead></thead><tbody></tbody></table></div>
   <div class="msg" id="mx"></div>
@@ -176,6 +248,10 @@ td.st{font-weight:600;font-size:14px}td.st.a{color:var(--blue)}:root[data-theme=
 </style>
 <div id="dlg" class="hide" role="dialog" aria-modal="true" aria-labelledby="dlgT">
   <div class="box"><h3 id="dlgT"></h3><p id="dlgP"></p>
+  <div id="dlgFBox" class="hide" style="margin:-6px 0 18px"><label class="l" for="dlgF" style="margin-top:0">Fecha programada</label><input type="date" class="in" id="dlgF">
+    <label class="l">¿Tiene reclamo?</label>
+    <div class="chips" id="dlgR"><button class="chip" data-r="Sí">Sí</button><button class="chip" data-r="No">No</button></div>
+    <div class="msg err" id="dlgE" style="min-height:0"></div></div>
   <div class="acts"><button class="btn g" id="dlgNo">No</button><button class="btn" id="dlgSi">Sí</button></div></div>
 </div>
 <div id="scan" class="hide">
@@ -211,6 +287,11 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const p2=n=>String(n).padStart(2,'0');
 const fFecha=d=>`${p2(d.getDate())}-${p2(d.getMonth()+1)}-${d.getFullYear()}`;
 const fHora=d=>`${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+const hoyISO=()=>{const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`};
+const dISO=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+const fmtD=v=>{const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${m[3]}-${m[2]}-${m[1]}`:''};
+const DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
+const diaSem=v=>{const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?DIAS[new Date(+m[1],m[2]-1,+m[3]).getDay()]:''};
 const tick=()=>{const d=new Date();$('clock').textContent=fFecha(d)+'  '+fHora(d)};tick();setInterval(tick,1000);
 
 /* La ISO completa, tal como en la etiqueta: "ISO2008351".
@@ -230,7 +311,7 @@ let view='ordenes',db=null,filtro='anden';
    Nada se borra: la orden solo sale de la vista "En andén" y queda en el histórico. */
 const despachoDe=o=>{let b=null;for(const d of data.despachados)if(keyIso(d.iso)===keyIso(o.iso)&&d.ts>=o.ts&&(!b||d.ts<b.ts))b=d;return b};
 const conEstado=o=>{const d=despachoDe(o);return Object.assign({},o,d?{estado:`Despachada ${d.fecha} ${d.hora} · Andén ${d.anden} · ${d.vehiculo}`,_d:d}:{estado:'En andén',_d:null})};
-const filasOrdenes=()=>data.ordenes.map(conEstado).filter(r=>filtro==='todas'||(filtro==='anden'?!r._d:!!r._d));
+const filasOrdenes=()=>{const fp=$('fProg').value;return data.ordenes.map(conEstado).filter(r=>(filtro==='todas'||(filtro==='anden'?!r._d:!!r._d))&&(!fp||(esProg(r)&&r.extra_prog===fp)))};
 
 /* Almacenamiento local (respaldo) */
 const LK='ordenesAnden.v1';
@@ -238,32 +319,39 @@ try{const s=JSON.parse(localStorage.getItem(LK)||'null');if(s){data.ordenes=s.or
 const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify(data))}catch(e){}};
 
 /* Navegación */
-const route=()=>{view=location.hash==='#despachados'?'despachados':'ordenes';
-  $('p1').classList.toggle('hide',view!=='ordenes');$('p2').classList.toggle('hide',view!=='ordenes'?false:true);
-  $('t1').classList.toggle('on',view==='ordenes');$('t2').classList.toggle('on',view==='despachados');
-  $('ttl').textContent=view==='ordenes'?'Órdenes en Andén':'Repites despachados';
+const route=()=>{view=location.hash==='#despachados'?'despachados':location.hash==='#programadas'?'programadas':'ordenes';
+  $('p1').classList.toggle('hide',view!=='ordenes');$('p2').classList.toggle('hide',view!=='despachados');$('p3').classList.toggle('hide',view!=='programadas');
+  $('listCard').classList.toggle('hide',view==='programadas');
+  $('t1').classList.toggle('on',view==='ordenes');$('t2').classList.toggle('on',view==='despachados');$('t3').classList.toggle('on',view==='programadas');
+  $('ttl').textContent={ordenes:'Órdenes en Andén',despachados:'Repites despachados',programadas:'Órdenes programadas'}[view];
   $('lt').textContent=view==='ordenes'?'Órdenes registradas':'Repites despachados';
-  $('buscar').value='';render();setTimeout(()=>$(view==='ordenes'?'q1':'q2').focus(),50)};
+  $('buscar').value='';render();if(view!=='programadas')setTimeout(()=>$(view==='ordenes'?'q1':'q2').focus(),50)};
 addEventListener('hashchange',route);
 
 /* Estado adicional (Orden programada / Devolver a stock): se puede marcar al ingresar o cambiar después en la tabla */
 const EXTRAS=['Orden programada','Devolver a stock'];
-const celdaExtra=r=>`<td class="obs">`+EXTRAS.map((x,i)=>`<button class="tk ${r.extra===x?'on'+(i+1):''}" data-xid="${esc(r.id)}" data-x="${x}" aria-pressed="${r.extra===x}">${r.extra===x?'☑':'☐'} ${x}</button>`).join('')
-  +(r.extra&&r.extra_fecha?`<span class="xt">${esc(r.extra_fecha)} ${esc(r.extra_hora)}</span>`:'')+`</td>`;
+const esProg=r=>r.extra==='Orden programada';
+const celdaExtra=r=>`<td class="obs">`+EXTRAS.map((x,i)=>`<button class="tk ${r.extra===x?'on'+(i+1):''}" data-xid="${esc(r.id)}" data-x="${x}" aria-pressed="${r.extra===x}">${r.extra===x?'☑':'☐'} ${x}</button>`
+    +(i===0&&esProg(r)?`<button class="pd${r.extra_prog&&r.extra_prog<hoyISO()&&!r._d?' vencida':''}" data-pid="${esc(r.id)}" title="Cambiar fecha">📅 ${r.extra_prog?`Programada: ${diaSem(r.extra_prog)} ${fmtD(r.extra_prog)}`:'Sin fecha · elegir'} ✎</button>`
+      +(r.reclamo?`<span class="rc ${r.reclamo==='Sí'?'si':'no'}">${r.reclamo==='Sí'?'⚠ Con reclamo':'Sin reclamo'}</span>`:''):'')).join('')
+  +(r.extra&&r.extra_fecha?`<span class="xt">Marcada ${esc(r.extra_fecha)} ${esc(r.extra_hora)}</span>`:'')+`</td>`;
 /* Tabla */
 function render(){const cols=COLS[view],q=$('buscar').value.trim().toLowerCase();
-  $('filt').classList.toggle('hide',view!=='ordenes');
+  if(view==='programadas')return renderChart();
+  $('filt').classList.toggle('hide',view!=='ordenes');$('pfil').classList.toggle('hide',view!=='ordenes');$('pfil').classList.toggle('act',!!$('fProg').value);
   if(view==='ordenes'){const all=data.ordenes.map(conEstado),na=all.filter(r=>!r._d).length;
     $('nA').textContent=na;$('nD').textContent=all.length-na;$('nT').textContent=all.length}
   const base=view==='ordenes'?filasOrdenes():data[view].slice();
   const rows=base.sort((a,b)=>b.ts-a.ts).filter(r=>!q||String(r.iso).toLowerCase().includes(q));
   $('tbl').tHead.innerHTML='<tr>'+cols.map(c=>`<th>${c[1]}</th>`).join('')+'<th></th></tr>';
   $('tbl').tBodies[0].innerHTML=rows.length?rows.map(r=>'<tr>'+cols.map(([k])=>k==='extra'?celdaExtra(r):`<td class="${k==='iso'?'iso-c':(k==='fecha'||k==='hora')?'t':k==='estado'?(r._d?'st d':'st a'):''}">${esc(r[k])}${k==='iso'&&r.antes?`<span class="rep">↻ Ya ingresada: ${esc(r.antes)}</span>`:''}</td>`).join('')+`<td><button class="del" data-id="${esc(r.id)}" aria-label="Eliminar">✕</button></td></tr>`).join('')
-    :`<tr><td class="empty" colspan="${cols.length+1}">${q?'Sin resultados para esa ISO.':view==='ordenes'&&filtro==='anden'&&data.ordenes.length?'No quedan órdenes en andén: todas fueron despachadas.':view==='ordenes'&&filtro==='desp'?'Aún no hay órdenes despachadas.':'Aún no hay registros. Escanea el primer QR arriba.'}</td></tr>`;
+    :`<tr><td class="empty" colspan="${cols.length+1}">${view==='ordenes'&&$('fProg').value?`No hay órdenes programadas para el ${fmtD($('fProg').value)} en esta vista. Prueba con "Histórico completo".`:q?'Sin resultados para esa ISO.':view==='ordenes'&&filtro==='anden'&&data.ordenes.length?'No quedan órdenes en andén: todas fueron despachadas.':view==='ordenes'&&filtro==='desp'?'Aún no hay órdenes despachadas.':'Aún no hay registros. Escanea el primer QR arriba.'}</td></tr>`;
   $('cnt').textContent=`${rows.length} mostrados · ${data[view].length} en total`}
 document.querySelectorAll('#filt .chip').forEach(c=>c.addEventListener('click',()=>{filtro=c.dataset.f;
   document.querySelectorAll('#filt .chip').forEach(x=>x.classList.toggle('on',x===c));render()}));
 $('buscar').addEventListener('input',render);
+$('fProg').addEventListener('change',render);
+$('fProgX').addEventListener('click',()=>{$('fProg').value='';render()});
 
 /* Lectura QR */
 const showIso=(n)=>{const v=$('q'+n).value,b=$('iso'+n);if(v.trim()){b.style.display='block';b.querySelector('span').textContent=isoDe(v)}else b.style.display='none'};
@@ -300,13 +388,22 @@ document.querySelectorAll('#ubi .chip').forEach(c=>c.addEventListener('click',()
 
 /* Ventana de confirmación / aviso */
 let dlgRes=null;
-const abreDlg=(t,p,dos)=>{$('dlgT').textContent=t;$('dlgP').textContent=p;$('dlgNo').classList.toggle('hide',!dos);$('dlgSi').textContent=dos?'Sí':'Entendido';
-  $('dlg').classList.remove('hide');setTimeout(()=>$(dos?'dlgNo':'dlgSi').focus(),30);return new Promise(r=>dlgRes=r)};
+let dlgFecha=false,dlgRec='';
+const pintaRec=()=>document.querySelectorAll('#dlgR .chip').forEach(x=>x.classList.toggle('on',x.dataset.r===dlgRec));
+document.querySelectorAll('#dlgR .chip').forEach(c=>c.addEventListener('click',()=>{dlgRec=c.dataset.r;pintaRec();$('dlgE').textContent=''}));
+const abreDlg=(t,p,dos,fecha,rec)=>{dlgRec=rec||'';pintaRec();$('dlgT').textContent=t;$('dlgP').textContent=p;$('dlgNo').classList.toggle('hide',!dos);
+  dlgFecha=fecha!==undefined;$('dlgFBox').classList.toggle('hide',!dlgFecha);$('dlgE').textContent='';
+  $('dlgNo').textContent=dlgFecha?'Cancelar':'No';$('dlgSi').textContent=dlgFecha?'Guardar':dos?'Sí':'Entendido';
+  if(dlgFecha)$('dlgF').value=fecha||'';
+  $('dlg').classList.remove('hide');setTimeout(()=>{if(dlgFecha){$('dlgF').focus();try{$('dlgF').showPicker()}catch(_){}}else $(dos?'dlgNo':'dlgSi').focus()},60);return new Promise(r=>dlgRes=r)};
 const cierraDlg=v=>{$('dlg').classList.add('hide');if(dlgRes){dlgRes(v);dlgRes=null}};
-$('dlgSi').addEventListener('click',()=>cierraDlg(true));$('dlgNo').addEventListener('click',()=>cierraDlg(false));
+$('dlgSi').addEventListener('click',()=>{if(dlgFecha){const f=$('dlgF').value;if(!f){$('dlgE').textContent='Elige una fecha en el calendario.';return}
+  if(!dlgRec){$('dlgE').textContent='Indica si tiene reclamo: Sí o No.';return}return cierraDlg({f,rec:dlgRec})}cierraDlg(true)});
+$('dlgF').addEventListener('keydown',e=>{if(e.key==='Enter')$('dlgSi').click()});$('dlgNo').addEventListener('click',()=>cierraDlg(false));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').classList.contains('hide'))cierraDlg(false)});
 const pregunta=(t,p)=>abreDlg(t,p,true);
 const avisa=(t,p)=>abreDlg(t,p,false);
+const pideFecha=(iso,actual,rec)=>abreDlg(`Orden programada · ${iso}`,'¿Para qué fecha está programada esta orden?',true,actual||hoyISO(),rec);
 /* Guardar */
 const flash=(id,t,ok)=>{const m=$(id);m.className='msg '+(ok?'ok':'err');m.textContent=t};
 async function add(col,rec){const d=new Date();rec.ts=d.getTime();rec.fecha=fFecha(d);rec.hora=fHora(d);
@@ -345,12 +442,20 @@ document.querySelectorAll('#lado .chip').forEach(c=>c.addEventListener('click',(
   document.querySelectorAll('#lado .chip').forEach(x=>x.classList.toggle('on',x===c));$('anden').focus()}));
 $('clr2').addEventListener('click',()=>{lado='';document.querySelectorAll('#lado .chip').forEach(x=>x.classList.remove('on'));['q2','anden','veh'].forEach(i=>$(i).value='');showIso('2');$('m2').textContent=''});
 
-$('tbl').addEventListener('click',e=>{const t=e.target.closest('.tk');if(!t)return;
+const guardaObs=(o,upd,msg)=>{Object.assign(o,upd);saveLocal();render();flash('mx',msg,true);
+  if(db){db.collection('ordenes').doc(o.id).set(upd,{merge:true}).catch(()=>flash('mx','No se pudo guardar el cambio en la base compartida.',false))}};
+$('tbl').addEventListener('click',async e=>{const pb=e.target.closest('.pd');if(!pb)return;
+  const o=data.ordenes.find(x=>x.id===pb.dataset.pid);if(!o)return;
+  const r=await pideFecha(o.iso,o.extra_prog,o.reclamo);if(!r)return;
+  guardaObs(o,{extra_prog:r.f,reclamo:r.rec},`${o.iso}: programada para el ${fmtD(r.f)} · Reclamo: ${r.rec}.`)});
+$('tbl').addEventListener('click',async e=>{const t=e.target.closest('.tk');if(!t)return;
   const o=data.ordenes.find(x=>x.id===t.dataset.xid);if(!o)return;const d=new Date();
   const val=o.extra===t.dataset.x?'':t.dataset.x;
-  const upd={extra:val,extra_fecha:val?fFecha(d):'',extra_hora:val?fHora(d):''};
-  Object.assign(o,upd);saveLocal();render();
-  flash('mx',val?`${o.iso} marcada: ${val}.`:`${o.iso} sin observación.`,true);
+  let prog='',rec='';
+  if(val==='Orden programada'){const r=await pideFecha(o.iso,o.extra_prog,o.reclamo);if(!r)return flash('mx',`No se marcó ${o.iso}: falta la fecha programada.`,false);prog=r.f;rec=r.rec}
+  const upd={extra:val,extra_fecha:val?fFecha(d):'',extra_hora:val?fHora(d):'',extra_prog:prog,reclamo:rec};
+  guardaObs(o,upd,val==='Orden programada'?`${o.iso} programada para el ${fmtD(prog)} · Reclamo: ${rec}.`:val?`${o.iso} marcada: ${val}.`:`${o.iso} sin observación.`);
+  return;
   if(db){db.collection('ordenes').doc(o.id).set(upd,{merge:true}).catch(()=>flash('mx','No se pudo guardar el cambio en la base compartida.',false))}});
 /* Eliminar (con confirmación en la misma fila) */
 $('tbl').addEventListener('click',async e=>{const b=e.target.closest('.del');if(!b)return;
@@ -358,6 +463,35 @@ $('tbl').addEventListener('click',async e=>{const b=e.target.closest('.del');if(
   const id=b.dataset.id;data[view]=data[view].filter(r=>r.id!==id);saveLocal();render();
   if(db){db.collection(view).doc(id).delete().catch(()=>{})}});
 
+/* Gráfico de órdenes programadas por fecha */
+let gSel='';
+const progFiltradas=()=>{const d=$('gDesde').value,h=$('gHasta').value,est=$('gEst').value,u=$('gUbi').value;
+  return data.ordenes.map(conEstado).filter(r=>esProg(r)&&r.extra_prog&&(r.reclamo==='Sí'||r.reclamo==='No')&&(!d||r.extra_prog>=d)&&(!h||r.extra_prog<=h)
+    &&(est==='todas'||(est==='anden'?!r._d:!!r._d))&&(!u||r.ubicacion===u)&&(!$('gRec').value||r.reclamo===$('gRec').value))};
+function renderChart(){
+  const ubis=[...new Set(data.ordenes.filter(esProg).map(r=>r.ubicacion).filter(Boolean))].sort(),cur=$('gUbi').value;
+  $('gUbi').innerHTML='<option value="">Todas</option>'+ubis.map(u=>`<option${u===cur?' selected':''}>${esc(u)}</option>`).join('');
+  const rows=progFiltradas(),hoy=hoyISO(),g={};
+  rows.forEach(r=>{(g[r.extra_prog]=g[r.extra_prog]||[]).push(r)});
+  const fechas=Object.keys(g).sort(),max=Math.max(1,...fechas.map(f=>g[f].length));
+  $('kTot').textContent=rows.length;$('kRec').textContent=rows.filter(r=>r.reclamo==='Sí').length;$('kHoy').textContent=(g[hoy]||[]).length;
+  $('kVen').textContent=data.ordenes.map(conEstado).filter(r=>esProg(r)&&r.extra_prog&&r.extra_prog<hoy&&!r._d).length;
+  if(!fechas.length){$('chart').innerHTML='<div class="gempty" style="flex:1">No hay órdenes programadas con estos filtros.</div>';$('xl').innerHTML='';$('det').innerHTML='';return}
+  if(gSel&&!g[gSel])gSel='';
+  $('chart').innerHTML=fechas.map(f=>{const L=g[f],si=L.filter(r=>r.reclamo==='Sí').length,no=L.length-si;
+    const seg=(n,c)=>n?`<i class="${c}" style="flex:${n} 0 0">${n/max>=.12?n:''}</i>`:'';
+    return `<button class="bar${f===gSel?' sel':''}" data-f="${f}" aria-label="${fmtD(f)}: ${L.length} órdenes, ${si} con reclamo, ${no} sin reclamo"><em>${L.length}</em><span class="stk" style="height:${Math.round(L.length/max*100)}%">${seg(si,'s1')}${seg(no,'s0')}</span></button>`}).join('');
+  $('xl').innerHTML=fechas.map(f=>`<span class="${f===hoy?'hoy':''}"><b>${f===hoy?'hoy':diaSem(f)}</b>${fmtD(f).slice(0,5)}</span>`).join('');
+  $('det').innerHTML=gSel?`<h3>${diaSem(gSel)} ${fmtD(gSel)} · ${g[gSel].length} ${g[gSel].length>1?'órdenes':'orden'} · ${g[gSel].filter(r=>r.reclamo==='Sí').length} con reclamo</h3><ul>`+g[gSel].map(r=>`<li><b>${esc(r.iso)}</b>${esc(r.ubicacion)} · ${r._d?'Despachada':'En andén'}${r.reclamo==='Sí'?' · <span class="rc si" style="display:inline-block;margin:0">⚠ Reclamo</span>':''}</li>`).join('')+'</ul>':'<p class="sub" style="margin:0">Toca una barra para ver el detalle de ese día.</p>'}
+$('chart').addEventListener('scroll',()=>{$('xl').scrollLeft=$('chart').scrollLeft});
+$('chart').addEventListener('click',e=>{const b=e.target.closest('.bar');if(!b)return;gSel=gSel===b.dataset.f?'':b.dataset.f;renderChart()});
+['gDesde','gHasta','gEst','gUbi','gRec'].forEach(i=>$(i).addEventListener('change',()=>{if(i==='gDesde'||i==='gHasta')document.querySelectorAll('#gQuick .chip').forEach(x=>x.classList.remove('on'));renderChart()}));
+document.querySelectorAll('#gQuick .chip').forEach(c=>c.addEventListener('click',()=>{const q=c.dataset.q,n=new Date();let a='',b='';
+  if(q==='sem'){const l=new Date(n);l.setDate(n.getDate()-((n.getDay()+6)%7));const dmg=new Date(l);dmg.setDate(l.getDate()+6);a=dISO(l);b=dISO(dmg)}
+  else if(q==='14'){const e=new Date(n);e.setDate(n.getDate()+13);a=dISO(n);b=dISO(e)}
+  else if(q==='mes'){a=dISO(new Date(n.getFullYear(),n.getMonth(),1));b=dISO(new Date(n.getFullYear(),n.getMonth()+1,0))}
+  $('gDesde').value=a;$('gHasta').value=b;document.querySelectorAll('#gQuick .chip').forEach(x=>x.classList.toggle('on',x===c));renderChart()}));
+$('gEst').value='todas';
 /* Exportar Excel */
 $('xls').addEventListener('click',async()=>{
   if(!window.XLSX)return flash('mx','No se pudo cargar el generador de Excel. Revisa la conexión.',false);
@@ -365,7 +499,7 @@ $('xls').addEventListener('click',async()=>{
   const src=view==='ordenes'?filasOrdenes():data[view].slice();
   const rows=src.sort((a,b)=>a.ts-b.ts).filter(r=>!q||String(r.iso).toLowerCase().includes(q))
     .map(r=>view==='ordenes'
-      ?{'Fecha ingreso':r.fecha,'Hora ingreso':r.hora,'ISO':r.iso,'Ingresada antes':r.antes||'','Ubicación':r.ubicacion,'Observación':r.extra||'','Fecha observación':r.extra?`${r.extra_fecha||''} ${r.extra_hora||''}`.trim():'','Estado':r._d?'Despachada':'En andén',
+      ?{'Fecha ingreso':r.fecha,'Hora ingreso':r.hora,'ISO':r.iso,'Ingresada antes':r.antes||'','Ubicación':r.ubicacion,'Observación':r.extra||'','Fecha programada':esProg(r)?fmtD(r.extra_prog):'','Reclamo':esProg(r)?(r.reclamo||''):'','Fecha observación':r.extra?`${r.extra_fecha||''} ${r.extra_hora||''}`.trim():'','Estado':r._d?'Despachada':'En andén',
         'Fecha despacho':r._d?r._d.fecha:'','Hora despacho':r._d?r._d.hora:'','Andén despacho':r._d?r._d.anden:'','Vehículo':r._d?r._d.vehiculo:'','QR completo':r.qr}
       :Object.fromEntries([...cols.map(([k,l])=>[l,r[k]]),['QR completo',r.qr]]));
   if(!rows.length)return flash('mx','No hay registros para exportar.',false);
