@@ -117,6 +117,40 @@ label.l{display:block;font-weight:600;margin:14px 0 6px}
     <div class="acts"><button class="btn" id="save2">Guardar despacho</button><button class="btn g" id="clr2">Limpiar</button></div>
     <div class="msg" id="m2"></div>
   </div>
+  <style>
+  #masivo summary{cursor:pointer;font-weight:800;font-size:20px;list-style:none;display:flex;align-items:center;gap:10px;min-height:44px}
+  #masivo summary::-webkit-details-marker{display:none}
+  #masivo summary::after{content:"＋";margin-left:auto;font-size:22px;color:var(--blue)}#masivo[open] summary::after{content:"－"}
+  #mTxt{width:100%;min-height:170px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+  #mTxt:focus{outline:3px solid var(--yel);border-color:var(--blue)}
+  .ej{font-size:13px;color:var(--mut);background:var(--bg);border-radius:8px;padding:8px 12px;margin:8px 0 0;white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .mres{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px}.mres span{padding:4px 10px;border-radius:12px;font-size:13px;font-weight:700;background:var(--bg)}
+  .mres .ok{background:light-dark(#dff3e4,#123522);color:light-dark(#0a7a32,#5fd58a)}.mres .wa{background:light-dark(#fff3d6,#3d2c08);color:light-dark(#8a5300,#ffc766)}.mres .er{background:light-dark(#fde2e5,#3d1218);color:light-dark(#c8102e,#ff8a8a)}
+  #mPrev td{font-size:14px}#mPrev td.e{font-weight:700}.e.ok{color:light-dark(#0a7a32,#5fd58a)}.e.wa{color:light-dark(#8a5300,#ffc766)}.e.er{color:light-dark(#c8102e,#ff8a8a)}
+  </style>
+  <details class="card" id="masivo">
+    <summary>Ingreso masivo manual</summary>
+    <p class="sub" style="margin-top:8px">Escribe o pega varias órdenes, <b>una por línea</b>. Fecha y hora se registran solas. Si una línea trae solo la ISO, se usan el sector, andén y vehículo de abajo.</p>
+    <label class="l">Sector del andén (para todas)</label>
+    <div class="chips" id="ladoM">
+      <button class="chip" data-v="Lado A">Lado A</button>
+      <button class="chip" data-v="Lado B">Lado B</button>
+      <button class="chip" data-v="Nave 5">Nave 5</button>
+    </div>
+    <div class="row2">
+      <div><label class="l" for="andenM">N° de andén (para todas)</label><input class="in" id="andenM" inputmode="numeric" placeholder="Ej: 12"></div>
+      <div><label class="l" for="vehM">Vehículo / patente (para todas)</label><input class="in" id="vehM" placeholder="Ej: ABCD12" style="text-transform:uppercase"></div>
+    </div>
+    <label class="l" for="mTxt">Órdenes</label>
+    <textarea id="mTxt" placeholder="ISO2008351&#10;ISO2008352&#10;2008353" spellcheck="false"></textarea>
+    <div class="ej">También puedes copiar desde Excel con columnas (ISO · Sector · N° andén · Vehículo):
+ISO2008351	Lado A	12	ABCD12
+ISO2008352; Lado B; 3; WXYZ34</div>
+    <div class="mres" id="mRes"></div>
+    <div class="scroll"><table class="stack" id="mPrev"><thead></thead><tbody></tbody></table></div>
+    <div class="acts"><button class="btn" id="mSave" disabled>Agregar despachos</button><button class="btn g" id="mClr">Limpiar</button></div>
+    <div class="msg" id="mMsg"></div>
+  </details>
 </section>
 
 <style>
@@ -231,6 +265,7 @@ td.st{font-weight:600;font-size:14px}td.st.a{color:var(--blue)}:root[data-theme=
   <div class="scroll"><table class="stack" id="tbl"><thead></thead><tbody></tbody></table></div>
   <div class="msg" id="mx"></div>
   <div class="sync" id="sync">Guardando en este dispositivo…</div>
+  <div class="sync">Versión 16-12-2026 · ingreso masivo</div>
 </div>
 </main>
 <style>
@@ -440,6 +475,43 @@ $('clr1').addEventListener('click',()=>{$('q1').value='';$('otro').value='';ubi=
 let lado='';
 document.querySelectorAll('#lado .chip').forEach(c=>c.addEventListener('click',()=>{lado=c.dataset.v;
   document.querySelectorAll('#lado .chip').forEach(x=>x.classList.toggle('on',x===c));$('anden').focus()}));
+/* Ingreso masivo manual de despachos */
+let ladoM='';
+document.querySelectorAll('#ladoM .chip').forEach(c=>c.addEventListener('click',()=>{ladoM=ladoM===c.dataset.v?'':c.dataset.v;
+  document.querySelectorAll('#ladoM .chip').forEach(x=>x.classList.toggle('on',x.dataset.v===ladoM));previewM()}));
+const sectorDe=v=>{const t=String(v||'');return /lado\s*a\b/i.test(t)?'Lado A':/lado\s*b\b/i.test(t)?'Lado B':/nave\s*5/i.test(t)?'Nave 5':''};
+const parseM=()=>{const comS=ladoM,comA=$('andenM').value.trim(),comV=$('vehM').value.trim().toUpperCase(),vistos={};
+  return $('mTxt').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map((l,i)=>{
+    const f=l.split(/\t|;|,/).map(x=>x.trim()).filter(x=>x!=='');
+    let iso=isoDe(f[0]),sec='',num='',veh='';
+    if(f.length>=4){sec=sectorDe(f[1]);num=f[2];veh=f[3]}
+    else if(f.length===3){sec=sectorDe(f[1]);num=(f[1].replace(/nave\s*5/i,'').match(/(\d+)\s*$/)||[])[1]||'';if(!sec&&/^\d+$/.test(f[1]))num=f[1];
+      if(sec&&!num&&/^\d+$/.test(f[2]))num=f[2];else veh=f[2]}
+    else if(f.length===2){if(sectorDe(f[1])){sec=sectorDe(f[1]);num=(f[1].replace(/nave\s*5/i,'').match(/(\d+)\s*$/)||[])[1]||''}else if(/^\d+$/.test(f[1]))num=f[1];else veh=f[1]}
+    sec=sec||comS;num=num||comA;veh=(veh||comV).toUpperCase();
+    const k=keyIso(iso),abierta=data.ordenes.some(o=>keyIso(o.iso)===k&&!despachoDe(o));
+    let est,cl;
+    if(!sec||!num||!veh){est='Falta '+[!sec&&'sector',!num&&'andén',!veh&&'vehículo'].filter(Boolean).join(', ');cl='er'}
+    else if(vistos[k]){est='Repetida en la lista';cl='er'}
+    else if(abierta){est='✔ Sale de andén';cl='ok'}
+    else{est='No está en andén (se agrega igual)';cl='wa'}
+    vistos[k]=1;return{n:i+1,iso,sec,num,veh,est,cl}})};
+function previewM(){const L=parseM(),ok=L.filter(r=>r.cl!=='er');
+  const c=t=>L.filter(r=>r.cl===t).length;
+  $('mRes').innerHTML=L.length?`<span>${L.length} líneas</span><span class="ok">${c('ok')} salen de andén</span><span class="wa">${c('wa')} no estaban en andén</span><span class="er">${c('er')} con error</span>`:'';
+  $('mPrev').tHead.innerHTML=L.length?'<tr><th>#</th><th>ISO</th><th>Andén</th><th>Vehículo</th><th>Revisión</th></tr>':'';
+  $('mPrev').tBodies[0].innerHTML=L.map(r=>`<tr><td>${r.n}</td><td class="iso-c">${esc(r.iso)}</td><td>${esc(r.sec&&r.num?r.sec+' - '+r.num:'')}</td><td>${esc(r.veh)}</td><td class="e ${r.cl}">${esc(r.est)}</td></tr>`).join('');
+  $('mSave').disabled=!ok.length;$('mSave').textContent=ok.length?`Agregar ${ok.length} despacho${ok.length>1?'s':''}`:'Agregar despachos'}
+['mTxt','andenM','vehM'].forEach(i=>$(i).addEventListener('input',previewM));
+$('mSave').addEventListener('click',async()=>{const L=parseM().filter(r=>r.cl!=='er');if(!L.length)return;
+  const errs=parseM().length-L.length;
+  if(errs&&!(await pregunta('Hay líneas con error',`${errs} línea${errs>1?'s':''} con error no se agregará${errs>1?'n':''}. ¿Agregar las otras ${L.length}?`)))return;
+  let sal=0;for(const r of L){if(r.cl==='ok')sal++;
+    await add('despachados',{iso:r.iso,qr:r.iso,anden:`${r.sec} - ${r.num}`,sector:r.sec,num_anden:r.num,vehiculo:r.veh,masivo:true})}
+  $('mMsg').className='msg ok';$('mMsg').textContent=`✔ ${L.length} despacho${L.length>1?'s':''} agregado${L.length>1?'s':''} · ${sal} salieron de Órdenes en Andén · ${fFecha(new Date())} ${fHora(new Date())}`;
+  $('mTxt').value=parseM().length&&errs?$('mTxt').value.split(/\r?\n/).filter(l=>{const t=l.trim();return t&&!L.some(r=>r.iso===isoDe(t.split(/\t|;|,/)[0].trim()))}).join('\n'):'';
+  previewM()});
+$('mClr').addEventListener('click',()=>{$('mTxt').value='';$('andenM').value='';$('vehM').value='';ladoM='';document.querySelectorAll('#ladoM .chip').forEach(x=>x.classList.remove('on'));$('mMsg').textContent='';previewM()});
 $('clr2').addEventListener('click',()=>{lado='';document.querySelectorAll('#lado .chip').forEach(x=>x.classList.remove('on'));['q2','anden','veh'].forEach(i=>$(i).value='');showIso('2');$('m2').textContent=''});
 
 const guardaObs=(o,upd,msg)=>{Object.assign(o,upd);saveLocal();render();flash('mx',msg,true);
