@@ -247,6 +247,8 @@ td.st{font-weight:600;font-size:14px}td.st.a{color:var(--blue)}:root[data-theme=
     <div class="xl" id="xl"></div>
     <div class="leg" id="gLeg"></div>
     <div class="det" id="det"></div>
+    <div class="acts" style="margin-top:18px"><button class="btn y" id="gXls">Exportar Excel</button><button class="btn g hide" id="gXlsDia">Exportar solo el día seleccionado</button></div>
+    <div class="msg" id="gMsg"></div>
   </div>
 </section>
 
@@ -271,7 +273,7 @@ td.st{font-weight:600;font-size:14px}td.st.a{color:var(--blue)}:root[data-theme=
   <div class="scroll"><table class="stack" id="tbl"><thead></thead><tbody></tbody></table></div>
   <div class="msg" id="mx"></div>
   <div class="sync" id="sync">Guardando en este dispositivo…</div>
-  <div class="sync">Versión 16-12-2026 · filtro detalle</div>
+  <div class="sync">Versión 16-12-2026 · Excel programadas</div>
 </div>
 </main>
 <style>
@@ -555,7 +557,7 @@ function renderChart(){
   const fechas=Object.keys(g).sort(),max=Math.max(1,...fechas.map(f=>g[f].length));
   $('kTot').textContent=rows.length;$('kDes').textContent=rows.filter(r=>r._d).length;$('kRec').textContent=rows.filter(r=>r.reclamo==='Sí').length;$('kHoy').textContent=(g[hoy]||[]).length;
   $('kVen').textContent=data.ordenes.map(conEstado).filter(r=>esProg(r)&&r.extra_prog&&r.extra_prog<hoy&&!r._d).length;
-  if(!fechas.length){$('chart').innerHTML='<div class="gempty" style="flex:1">No hay órdenes programadas con estos filtros.</div>';$('xl').innerHTML='';$('det').innerHTML='';return}
+  if(!fechas.length){$('gXlsDia').classList.add('hide');$('chart').innerHTML='<div class="gempty" style="flex:1">No hay órdenes programadas con estos filtros.</div>';$('xl').innerHTML='';$('det').innerHTML='';return}
   if(gSel&&!g[gSel])gSel='';
   $('gLeg').innerHTML=(gApil==='desp'?'<span><i style="background:#2f7d32"></i>Despachadas</span><span><i style="background:var(--blue)"></i>En andén</span>':'<span><i style="background:#c8102e"></i>Con reclamo</span><span><i style="background:var(--blue)"></i>Sin reclamo</span>')
     +'<span><i style="background:var(--yel)"></i>Seleccionada</span><span style="font-weight:800;text-decoration:underline;text-decoration-color:var(--yel);text-decoration-thickness:3px;color:var(--ink)">hoy</span>';
@@ -566,6 +568,8 @@ function renderChart(){
     else{const si=L.filter(r=>r.reclamo==='Sí').length,no=L.length-si;inner=seg(si,'s1')+seg(no,'s0');lab=`${si} con reclamo, ${no} sin reclamo`}
     return `<button class="bar${f===gSel?' sel':''}" data-f="${f}" aria-label="${fmtD(f)}: ${L.length} órdenes, ${lab}"><em>${L.length}</em><span class="stk" style="height:${Math.round(L.length/max*100)}%">${inner}</span></button>`}).join('');
   $('xl').innerHTML=fechas.map(f=>`<span class="${f===hoy?'hoy':''}"><b>${f===hoy?'hoy':diaSem(f)}</b>${fmtD(f).slice(0,5)}</span>`).join('');
+  $('gXlsDia').classList.toggle('hide',!gSel);
+  if(gSel)$('gXlsDia').textContent=`Exportar ${fmtD(gSel)} · ${{todas:'todas',desp:'despachadas',nodesp:'no despachadas'}[gDet]}`;
   if(!gSel){$('det').innerHTML='<p class="sub" style="margin:0">Toca una barra para ver el detalle de ese día.</p>';return}
   const L=g[gSel],nd=L.filter(r=>r._d).length,na=L.length-nd,V=L.filter(r=>gDet==='todas'||(gDet==='desp'?r._d:!r._d));
   $('det').innerHTML=`<h3>${diaSem(gSel)} ${fmtD(gSel)} · ${L.length} ${L.length>1?'órdenes':'orden'} · ${L.filter(r=>r.reclamo==='Sí').length} con reclamo</h3>`
@@ -582,6 +586,31 @@ document.querySelectorAll('#gQuick .chip').forEach(c=>c.addEventListener('click'
   else if(q==='mes'){a=dISO(new Date(n.getFullYear(),n.getMonth(),1));b=dISO(new Date(n.getFullYear(),n.getMonth()+1,0))}
   $('gDesde').value=a;$('gHasta').value=b;document.querySelectorAll('#gQuick .chip').forEach(x=>x.classList.toggle('on',x===c));renderChart()}));
 $('gEst').value='todas';
+/* Excel de órdenes programadas (página del gráfico) */
+const filaProg=r=>({'Fecha programada':fmtD(r.extra_prog),'Día':diaSem(r.extra_prog),'ISO':r.iso,'Ubicación':r.ubicacion,'Reclamo':r.reclamo||'',
+  'Estado':r._d?'Despachada':'En andén','Fecha despacho':r._d?r._d.fecha:'','Hora despacho':r._d?r._d.hora:'','Andén despacho':r._d?r._d.anden:'','Vehículo':r._d?r._d.vehiculo:'',
+  'Fecha ingreso':r.fecha,'Hora ingreso':r.hora,'Marcada programada':`${r.extra_fecha||''} ${r.extra_hora||''}`.trim()});
+const bajaXlsx=(hojas,name,msgId,n)=>{
+  if(!window.XLSX)return flash(msgId,'No se pudo cargar el generador de Excel. Revisa la conexión.',false);
+  const wb=XLSX.utils.book_new();
+  hojas.forEach(([nom,rows])=>{const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=Object.keys(rows[0]||{a:1}).map(k=>({wch:Math.max(12,k.length+2)}));XLSX.utils.book_append_sheet(wb,ws,nom)});
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  try{const url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+    flash(msgId,`Excel generado: ${n} órdenes.`,true)}catch(_){flash(msgId,'No se pudo descargar el Excel.',false)}};
+const stamp=()=>{const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}`};
+$('gXls').addEventListener('click',()=>{const rows=progFiltradas().sort((a,b)=>a.extra_prog<b.extra_prog?-1:a.extra_prog>b.extra_prog?1:a.ts-b.ts);
+  if(!rows.length)return flash('gMsg','No hay órdenes programadas con estos filtros.',false);
+  const g={};rows.forEach(r=>{(g[r.extra_prog]=g[r.extra_prog]||[]).push(r)});
+  const resumen=Object.keys(g).sort().map(f=>{const L=g[f],d=L.filter(r=>r._d).length,si=L.filter(r=>r.reclamo==='Sí').length;
+    return{'Fecha programada':fmtD(f),'Día':diaSem(f),'Total':L.length,'Despachadas':d,'En andén':L.length-d,'Con reclamo':si,'Sin reclamo':L.length-si}});
+  const t=k=>resumen.reduce((a,r)=>a+r[k],0);
+  resumen.push({'Fecha programada':'TOTAL','Día':'','Total':t('Total'),'Despachadas':t('Despachadas'),'En andén':t('En andén'),'Con reclamo':t('Con reclamo'),'Sin reclamo':t('Sin reclamo')});
+  bajaXlsx([['Resumen por fecha',resumen],['Detalle',rows.map(filaProg)]],`Ordenes_programadas_${stamp()}.xlsx`,'gMsg',rows.length)});
+$('gXlsDia').addEventListener('click',()=>{if(!gSel)return;
+  const rows=progFiltradas().filter(r=>r.extra_prog===gSel&&(gDet==='todas'||(gDet==='desp'?r._d:!r._d))).sort((a,b)=>a.ts-b.ts);
+  if(!rows.length)return flash('gMsg','No hay órdenes para exportar en esa selección.',false);
+  bajaXlsx([[`Programadas ${fmtD(gSel)}`,rows.map(filaProg)]],`Programadas_${gSel}_${{todas:'todas',desp:'despachadas',nodesp:'no_despachadas'}[gDet]}.xlsx`,'gMsg',rows.length)});
 /* Exportar Excel */
 $('xls').addEventListener('click',async()=>{
   if(!window.XLSX)return flash('mx','No se pudo cargar el generador de Excel. Revisa la conexión.',false);
