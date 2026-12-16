@@ -271,7 +271,7 @@ td.st{font-weight:600;font-size:14px}td.st.a{color:var(--blue)}:root[data-theme=
   <div class="scroll"><table class="stack" id="tbl"><thead></thead><tbody></tbody></table></div>
   <div class="msg" id="mx"></div>
   <div class="sync" id="sync">Guardando en este dispositivo…</div>
-  <div class="sync">Versión 16-12-2026 · gráfico despachadas</div>
+  <div class="sync">Versión 16-12-2026 · filtro detalle</div>
 </div>
 </main>
 <style>
@@ -542,7 +542,7 @@ $('tbl').addEventListener('click',async e=>{const b=e.target.closest('.del');if(
   if(db){db.collection(view).doc(id).delete().catch(()=>{})}});
 
 /* Gráfico de órdenes programadas por fecha */
-let gSel='',gApil='desp';
+let gSel='',gApil='desp',gDet='todas';
 document.querySelectorAll('#gApil .chip').forEach(c=>c.addEventListener('click',()=>{gApil=c.dataset.a;document.querySelectorAll('#gApil .chip').forEach(x=>x.classList.toggle('on',x===c));renderChart()}));
 const progFiltradas=()=>{const d=$('gDesde').value,h=$('gHasta').value,est=$('gEst').value,u=$('gUbi').value;
   return data.ordenes.map(conEstado).filter(r=>esProg(r)&&r.extra_prog&&(r.reclamo==='Sí'||r.reclamo==='No')&&(!d||r.extra_prog>=d)&&(!h||r.extra_prog<=h)
@@ -566,9 +566,15 @@ function renderChart(){
     else{const si=L.filter(r=>r.reclamo==='Sí').length,no=L.length-si;inner=seg(si,'s1')+seg(no,'s0');lab=`${si} con reclamo, ${no} sin reclamo`}
     return `<button class="bar${f===gSel?' sel':''}" data-f="${f}" aria-label="${fmtD(f)}: ${L.length} órdenes, ${lab}"><em>${L.length}</em><span class="stk" style="height:${Math.round(L.length/max*100)}%">${inner}</span></button>`}).join('');
   $('xl').innerHTML=fechas.map(f=>`<span class="${f===hoy?'hoy':''}"><b>${f===hoy?'hoy':diaSem(f)}</b>${fmtD(f).slice(0,5)}</span>`).join('');
-  $('det').innerHTML=gSel?`<h3>${diaSem(gSel)} ${fmtD(gSel)} · ${g[gSel].length} ${g[gSel].length>1?'órdenes':'orden'} · ${g[gSel].filter(r=>r._d).length} despachadas · ${g[gSel].filter(r=>r.reclamo==='Sí').length} con reclamo</h3><ul>`+g[gSel].map(r=>`<li><b>${esc(r.iso)}</b>${esc(r.ubicacion)} · ${r._d?'Despachada':'En andén'}${r.reclamo==='Sí'?' · <span class="rc si" style="display:inline-block;margin:0">⚠ Reclamo</span>':''}</li>`).join('')+'</ul>':'<p class="sub" style="margin:0">Toca una barra para ver el detalle de ese día.</p>'}
+  if(!gSel){$('det').innerHTML='<p class="sub" style="margin:0">Toca una barra para ver el detalle de ese día.</p>';return}
+  const L=g[gSel],nd=L.filter(r=>r._d).length,na=L.length-nd,V=L.filter(r=>gDet==='todas'||(gDet==='desp'?r._d:!r._d));
+  $('det').innerHTML=`<h3>${diaSem(gSel)} ${fmtD(gSel)} · ${L.length} ${L.length>1?'órdenes':'orden'} · ${L.filter(r=>r.reclamo==='Sí').length} con reclamo</h3>`
+    +`<div class="chips" id="gDetF" style="margin:0 0 12px"><button class="chip${gDet==='todas'?' on':''}" data-d="todas">Todas ${L.length}</button><button class="chip${gDet==='desp'?' on':''}" data-d="desp">Despachadas ${nd}</button><button class="chip${gDet==='nodesp'?' on':''}" data-d="nodesp">No despachadas ${na}</button></div>`
+    +(V.length?'<ul>'+V.map(r=>`<li><b>${esc(r.iso)}</b>${esc(r.ubicacion)} · ${r._d?`<span style="color:#2f7d32;font-weight:700">Despachada ${esc(r._d.fecha)} · ${esc(r._d.anden)}</span>`:'<span style="color:var(--blue);font-weight:700">En andén</span>'}${r.reclamo==='Sí'?' · <span class="rc si" style="display:inline-block;margin:0">⚠ Reclamo</span>':''}</li>`).join('')+'</ul>'
+      :`<p class="sub" style="margin:0">${gDet==='desp'?'Ninguna orden de este día ha sido despachada.':'Todas las órdenes de este día ya fueron despachadas.'}</p>`)}
 $('chart').addEventListener('scroll',()=>{$('xl').scrollLeft=$('chart').scrollLeft});
-$('chart').addEventListener('click',e=>{const b=e.target.closest('.bar');if(!b)return;gSel=gSel===b.dataset.f?'':b.dataset.f;renderChart()});
+$('chart').addEventListener('click',e=>{const b=e.target.closest('.bar');if(!b)return;gSel=gSel===b.dataset.f?'':b.dataset.f;renderChart();if(gSel)$('det').scrollIntoView({behavior:'smooth',block:'nearest'})});
+$('det').addEventListener('click',e=>{const c=e.target.closest('#gDetF .chip');if(!c)return;gDet=c.dataset.d;renderChart()});
 ['gDesde','gHasta','gEst','gUbi','gRec'].forEach(i=>$(i).addEventListener('change',()=>{if(i==='gDesde'||i==='gHasta')document.querySelectorAll('#gQuick .chip').forEach(x=>x.classList.remove('on'));renderChart()}));
 document.querySelectorAll('#gQuick .chip').forEach(c=>c.addEventListener('click',()=>{const q=c.dataset.q,n=new Date();let a='',b='';
   if(q==='sem'){const l=new Date(n);l.setDate(n.getDate()-((n.getDay()+6)%7));const dmg=new Date(l);dmg.setDate(l.getDate()+6);a=dISO(l);b=dISO(dmg)}
