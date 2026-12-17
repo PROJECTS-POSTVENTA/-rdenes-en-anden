@@ -29,7 +29,8 @@ header{background:var(--blue);color:#fff;padding:14px max(4vw,16px) 0}
 .logo h1{font-size:clamp(22px,4vw,30px);font-weight:800}
 .clock{font-weight:600;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.12);padding:6px 12px;border-radius:8px;white-space:nowrap}
 nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
-@media(max-width:600px){nav{gap:2px}nav a{flex:1 1 0;text-align:center;padding:10px 6px;font-size:14px;line-height:1.25}}
+nav .sm{display:none}
+@media(max-width:760px){nav{gap:2px}nav a{flex:1 1 0;text-align:center;padding:10px 4px;font-size:13px;line-height:1.25}nav .lg{display:none}nav .sm{display:inline}}
 nav a{color:#fff;text-decoration:none;font-weight:600;padding:12px 18px;border-radius:10px 10px 0 0;min-height:44px}
 nav a.on{background:var(--bg);color:var(--ink);box-shadow:inset 0 4px 0 var(--yel)}
 </style>
@@ -38,7 +39,7 @@ nav a.on{background:var(--bg);color:var(--ink);box-shadow:inset 0 4px 0 var(--ye
     <div class="logo"><span class="mark">ANDÉN</span><h1 id="ttl">Órdenes en Andén</h1></div>
     <div class="clock" id="clock">--</div>
   </div>
-  <nav><a href="#ordenes" id="t1">Órdenes en Andén</a><a href="#despachados" id="t2">Repites despachados</a><a href="#programadas" id="t3">📊 Programadas</a></nav>
+  <nav><a href="#ordenes" id="t1"><span class="lg">Órdenes en Andén</span><span class="sm">Órdenes</span></a><a href="#despachados" id="t2"><span class="lg">Repites despachados</span><span class="sm">Despachos</span></a><a href="#programadas" id="t3"><span class="lg">📊 Programadas</span><span class="sm">Program.</span></a><a href="#devueltas" id="t4"><span class="lg">↩ Devueltas</span><span class="sm">Devueltas</span></a></nav>
 </header>
 
 <style>
@@ -183,6 +184,9 @@ td.obs{min-width:200px}
 .rc{display:block;width:fit-content;margin:-2px 0 6px;padding:2px 10px;border-radius:6px;font-size:13px;font-weight:800}
 .rc.si{background:#c8102e;color:#fff}.rc.no{background:light-dark(#e8e8e8,#2b3846);color:var(--mut)}
 .pd.vencida{border-color:#c8102e;color:light-dark(#c8102e,#ff8a8a)}
+td.st.v{color:light-dark(#8a5300,#ffc766)}
+.dv{display:block;width:100%;text-align:left;min-height:40px;margin:0 0 6px;padding:6px 10px;border:2px dashed #c77700;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.dv.on{border-style:solid;background:#c77700;color:#fff}
 td.st{font-weight:600;font-size:14px}td.st.a{color:var(--blue)}:root[data-theme=dark] td.st.a{color:#7fb6ff}td.st.d{color:var(--mut)}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-weight:600}.tools .in{max-width:none}}
 </style>
@@ -252,6 +256,44 @@ td.st{font-weight:600;font-size:14px}td.st.a{color:var(--blue)}:root[data-theme=
   </div>
 </section>
 
+<!-- PÁGINA 4: DEVUELTAS -->
+<style>
+.dres{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 4px}
+.dres div{background:var(--bg);border-radius:10px;padding:8px 12px;font-size:14px}.dres b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.dres .bar2{display:block;height:6px;border-radius:3px;background:#c77700;margin-top:6px}
+button.kpi{border:2px solid transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}button.kpi.kon{border-color:var(--blue)}
+#dTbl td.pen{color:light-dark(#8a5300,#ffc766);font-weight:700}#dTbl td.ok{color:light-dark(#0a7a32,#5fd58a);font-weight:700}
+#dTbl .dv{margin:0;min-width:150px}
+</style>
+<section id="p4" class="hide">
+  <div class="card">
+    <h2>Órdenes devueltas a stock</h2>
+    <p class="sub">Todas las órdenes marcadas "Devolver a stock" y si ya fueron devueltas. Toca "Orden devuelta" para marcarla desde aquí.</p>
+    <div class="gf">
+      <div><label class="l" for="dBus">Buscar ISO</label><input class="in" id="dBus" placeholder="🔎 Ej: 2008351" autocomplete="off"></div>
+      <div><label class="l" for="dEst">Estado</label><select class="in" id="dEst"><option value="dev">Devueltas</option><option value="pen">Pendientes de devolver</option><option value="desp">Despachadas sin marcar devuelta</option><option value="todas">Todas</option></select></div>
+      <div><label class="l" for="dDesde">Desde</label><input type="date" class="in" id="dDesde"></div>
+      <div><label class="l" for="dHasta">Hasta</label><input type="date" class="in" id="dHasta"></div>
+      <div><label class="l" for="dUbi">Ubicación</label><select class="in" id="dUbi"><option value="">Todas</option></select></div>
+    </div>
+    <p class="sub" style="margin:8px 0 0;font-size:13px">Las fechas filtran por día de devolución (o por día en que se marcó, si está pendiente).</p>
+    <div class="kpis" id="vKpis">
+      <button class="kpi" data-e="todas"><b id="vTot">0</b><span>marcadas para devolver</span></button>
+      <button class="kpi" data-e="pen"><b id="vPen" style="color:#c77700">0</b><span>pendientes de devolver (siguen en andén)</span></button>
+      <button class="kpi" data-e="dev"><b id="vDev" style="color:#0a7a32">0</b><span>devueltas</span></button>
+      <button class="kpi" data-e="desp"><b id="vDsp" style="color:var(--blue)">0</b><span>despachadas sin marcar devuelta</span></button>
+      <div class="kpi"><b id="vHoy">0</b><span>devueltas hoy</span></div>
+    </div>
+    <p class="sub" style="margin:0;font-size:13px">Toca un total para ver esas órdenes en el detalle.</p>
+    <h3 style="margin:16px 0 6px;font-size:18px">Resumen: devueltas por día</h3>
+    <div class="dres" id="dRes"></div>
+    <h3 style="margin:18px 0 6px;font-size:18px" id="dTit">Detalle</h3>
+    <div class="scroll"><table class="stack" id="dTbl"><thead><tr><th>ISO</th><th>Ubicación</th><th>Ingreso</th><th>Marcada</th><th>Estado</th><th>Devolución</th></tr></thead><tbody></tbody></table></div>
+    <div class="acts"><button class="btn y" id="dXls">Exportar Excel</button></div>
+    <div class="msg" id="dMsg"></div>
+  </div>
+</section>
+
 <div class="card" id="listCard">
   <div class="listhead">
     <div><h2 id="lt">Registros</h2><span class="count" id="cnt"></span></div>
@@ -263,6 +305,7 @@ td.st{font-weight:600;font-size:14px}td.st.a{color:var(--blue)}:root[data-theme=
   <div class="chips filt" id="filt">
     <button class="chip on" data-f="anden">En andén <b id="nA">0</b></button>
     <button class="chip" data-f="desp">Despachadas <b id="nD">0</b></button>
+    <button class="chip" data-f="dev">Devueltas <b id="nV">0</b></button>
     <button class="chip" data-f="todas">Histórico completo <b id="nT">0</b></button>
   </div>
   <div class="pfil" id="pfil">
@@ -273,7 +316,7 @@ td.st{font-weight:600;font-size:14px}td.st.a{color:var(--blue)}:root[data-theme=
   <div class="scroll"><table class="stack" id="tbl"><thead></thead><tbody></tbody></table></div>
   <div class="msg" id="mx"></div>
   <div class="sync" id="sync">Guardando en este dispositivo…</div>
-  <div class="sync">Versión 16-12-2026 · Excel programadas</div>
+  <div class="sync">Versión 17-12-2026 · pendientes corregido</div>
 </div>
 </main>
 <style>
@@ -353,8 +396,8 @@ let view='ordenes',db=null,filtro='anden';
 /* Una orden queda despachada cuando la misma ISO entra a Repites despachados después de su ingreso.
    Nada se borra: la orden solo sale de la vista "En andén" y queda en el histórico. */
 const despachoDe=o=>{let b=null;for(const d of data.despachados)if(keyIso(d.iso)===keyIso(o.iso)&&d.ts>=o.ts&&(!b||d.ts<b.ts))b=d;return b};
-const conEstado=o=>{const d=despachoDe(o);return Object.assign({},o,d?{estado:`Despachada ${d.fecha} ${d.hora} · Andén ${d.anden} · ${d.vehiculo}`,_d:d}:{estado:'En andén',_d:null})};
-const filasOrdenes=()=>{const fp=$('fProg').value;return data.ordenes.map(conEstado).filter(r=>(filtro==='todas'||(filtro==='anden'?!r._d:!!r._d))&&(!fp||(esProg(r)&&r.extra_prog===fp)))};
+const conEstado=o=>{const d=despachoDe(o);return Object.assign({},o,d?{estado:`Despachada ${d.fecha} ${d.hora} · Andén ${d.anden} · ${d.vehiculo}`,_d:d}:o.devuelta?{estado:`Devuelta a stock ${o.devuelta_fecha||''} ${o.devuelta_hora||''}`.trim(),_d:null,_v:true}:{estado:'En andén',_d:null})};
+const filasOrdenes=()=>{const fp=$('fProg').value;return data.ordenes.map(conEstado).filter(r=>(filtro==='todas'||(filtro==='anden'?!r._d&&!r._v:filtro==='dev'?!!r._v:!!r._d))&&(!fp||(esProg(r)&&r.extra_prog===fp)))};
 
 /* Almacenamiento local (respaldo) */
 const LK='ordenesAnden.v1';
@@ -362,32 +405,36 @@ try{const s=JSON.parse(localStorage.getItem(LK)||'null');if(s){data.ordenes=s.or
 const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify(data))}catch(e){}};
 
 /* Navegación */
-const route=()=>{view=location.hash==='#despachados'?'despachados':location.hash==='#programadas'?'programadas':'ordenes';
-  $('p1').classList.toggle('hide',view!=='ordenes');$('p2').classList.toggle('hide',view!=='despachados');$('p3').classList.toggle('hide',view!=='programadas');
-  $('listCard').classList.toggle('hide',view==='programadas');
-  $('t1').classList.toggle('on',view==='ordenes');$('t2').classList.toggle('on',view==='despachados');$('t3').classList.toggle('on',view==='programadas');
-  $('ttl').textContent={ordenes:'Órdenes en Andén',despachados:'Repites despachados',programadas:'Órdenes programadas'}[view];
+const route=()=>{view={'#despachados':'despachados','#programadas':'programadas','#devueltas':'devueltas'}[location.hash]||'ordenes';
+  $('p1').classList.toggle('hide',view!=='ordenes');$('p2').classList.toggle('hide',view!=='despachados');$('p3').classList.toggle('hide',view!=='programadas');$('p4').classList.toggle('hide',view!=='devueltas');
+  $('listCard').classList.toggle('hide',view==='programadas'||view==='devueltas');
+  $('t1').classList.toggle('on',view==='ordenes');$('t2').classList.toggle('on',view==='despachados');$('t3').classList.toggle('on',view==='programadas');$('t4').classList.toggle('on',view==='devueltas');
+  $('ttl').textContent={ordenes:'Órdenes en Andén',despachados:'Repites despachados',programadas:'Órdenes programadas',devueltas:'Órdenes devueltas'}[view];
   $('lt').textContent=view==='ordenes'?'Órdenes registradas':'Repites despachados';
-  $('buscar').value='';render();if(view!=='programadas')setTimeout(()=>$(view==='ordenes'?'q1':'q2').focus(),50)};
+  $('buscar').value='';render();if(view==='ordenes'||view==='despachados')setTimeout(()=>$(view==='ordenes'?'q1':'q2').focus(),50)};
 addEventListener('hashchange',route);
 
 /* Estado adicional (Orden programada / Devolver a stock): se puede marcar al ingresar o cambiar después en la tabla */
 const EXTRAS=['Orden programada','Devolver a stock'];
 const esProg=r=>r.extra==='Orden programada';
+const botonDev=r=>`<button class="dv${r.devuelta?' on':''}" data-vid="${esc(r.id)}" aria-pressed="${!!r.devuelta}">${r.devuelta?`☑ Orden devuelta · ${esc(r.devuelta_fecha||'')} ${esc((r.devuelta_hora||'').slice(0,5))}`:'☐ Orden devuelta'}</button>`;
+const aISO=f=>{const m=String(f||'').match(/^(\d{2})-(\d{2})-(\d{4})$/);return m?`${m[3]}-${m[2]}-${m[1]}`:''};
 const celdaExtra=r=>`<td class="obs">`+EXTRAS.map((x,i)=>`<button class="tk ${r.extra===x?'on'+(i+1):''}" data-xid="${esc(r.id)}" data-x="${x}" aria-pressed="${r.extra===x}">${r.extra===x?'☑':'☐'} ${x}</button>`
     +(i===0&&esProg(r)?`<button class="pd${r.extra_prog&&r.extra_prog<hoyISO()&&!r._d?' vencida':''}" data-pid="${esc(r.id)}" title="Cambiar fecha">📅 ${r.extra_prog?`Programada: ${diaSem(r.extra_prog)} ${fmtD(r.extra_prog)}`:'Sin fecha · elegir'} ✎</button>`
-      +(r.reclamo?`<span class="rc ${r.reclamo==='Sí'?'si':'no'}">${r.reclamo==='Sí'?'⚠ Con reclamo':'Sin reclamo'}</span>`:''):'')).join('')
+      +(r.reclamo?`<span class="rc ${r.reclamo==='Sí'?'si':'no'}">${r.reclamo==='Sí'?'⚠ Con reclamo':'Sin reclamo'}</span>`:''):'')
+    +(i===1&&r.extra==='Devolver a stock'?botonDev(r):'')).join('')
   +(r.extra&&r.extra_fecha?`<span class="xt">Marcada ${esc(r.extra_fecha)} ${esc(r.extra_hora)}</span>`:'')+`</td>`;
 /* Tabla */
 function render(){const cols=COLS[view],q=$('buscar').value.trim().toLowerCase();
   if(view==='programadas')return renderChart();
+  if(view==='devueltas')return renderDev();
   $('filt').classList.toggle('hide',view!=='ordenes');$('pfil').classList.toggle('hide',view!=='ordenes');$('pfil').classList.toggle('act',!!$('fProg').value);
-  if(view==='ordenes'){const all=data.ordenes.map(conEstado),na=all.filter(r=>!r._d).length;
-    $('nA').textContent=na;$('nD').textContent=all.length-na;$('nT').textContent=all.length}
+  if(view==='ordenes'){const all=data.ordenes.map(conEstado);
+    $('nA').textContent=all.filter(r=>!r._d&&!r._v).length;$('nD').textContent=all.filter(r=>r._d).length;$('nV').textContent=all.filter(r=>r._v).length;$('nT').textContent=all.length}
   const base=view==='ordenes'?filasOrdenes():data[view].slice();
   const rows=base.sort((a,b)=>b.ts-a.ts).filter(r=>!q||String(r.iso).toLowerCase().includes(q));
   $('tbl').tHead.innerHTML='<tr>'+cols.map(c=>`<th>${c[1]}</th>`).join('')+'<th></th></tr>';
-  $('tbl').tBodies[0].innerHTML=rows.length?rows.map(r=>'<tr>'+cols.map(([k])=>k==='extra'?celdaExtra(r):`<td class="${k==='iso'?'iso-c':(k==='fecha'||k==='hora')?'t':k==='estado'?(r._d?'st d':'st a'):''}">${esc(r[k])}${k==='iso'&&r.antes?`<span class="rep">↻ Ya ingresada: ${esc(r.antes)}</span>`:''}</td>`).join('')+`<td><button class="del" data-id="${esc(r.id)}" aria-label="Eliminar">✕</button></td></tr>`).join('')
+  $('tbl').tBodies[0].innerHTML=rows.length?rows.map(r=>'<tr>'+cols.map(([k])=>k==='extra'?celdaExtra(r):`<td class="${k==='iso'?'iso-c':(k==='fecha'||k==='hora')?'t':k==='estado'?(r._d?'st d':r._v?'st v':'st a'):''}">${esc(r[k])}${k==='iso'&&r.antes?`<span class="rep">↻ Ya ingresada: ${esc(r.antes)}</span>`:''}</td>`).join('')+`<td><button class="del" data-id="${esc(r.id)}" aria-label="Eliminar">✕</button></td></tr>`).join('')
     :`<tr><td class="empty" colspan="${cols.length+1}">${view==='ordenes'&&$('fProg').value?`No hay órdenes programadas para el ${fmtD($('fProg').value)} en esta vista. Prueba con "Histórico completo".`:q?'Sin resultados para esa ISO.':view==='ordenes'&&filtro==='anden'&&data.ordenes.length?'No quedan órdenes en andén: todas fueron despachadas.':view==='ordenes'&&filtro==='desp'?'Aún no hay órdenes despachadas.':'Aún no hay registros. Escanea el primer QR arriba.'}</td></tr>`;
   $('cnt').textContent=`${rows.length} mostrados · ${data[view].length} en total`}
 document.querySelectorAll('#filt .chip').forEach(c=>c.addEventListener('click',()=>{filtro=c.dataset.f;
@@ -533,10 +580,20 @@ $('tbl').addEventListener('click',async e=>{const t=e.target.closest('.tk');if(!
   const val=o.extra===t.dataset.x?'':t.dataset.x;
   let prog='',rec='';
   if(val==='Orden programada'){const r=await pideFecha(o.iso,o.extra_prog,o.reclamo);if(!r)return flash('mx',`No se marcó ${o.iso}: falta la fecha programada.`,false);prog=r.f;rec=r.rec}
+  if(o.devuelta&&val!=='Devolver a stock'&&!(await pregunta(`${o.iso} ya está marcada como devuelta`,'Si cambias la observación se quitará la marca "Orden devuelta". ¿Continuar?')))return;
   const upd={extra:val,extra_fecha:val?fFecha(d):'',extra_hora:val?fHora(d):'',extra_prog:prog,reclamo:rec};
+  if(val!=='Devolver a stock')Object.assign(upd,{devuelta:false,devuelta_fecha:'',devuelta_hora:'',devuelta_dia:''});
   guardaObs(o,upd,val==='Orden programada'?`${o.iso} programada para el ${fmtD(prog)} · Reclamo: ${rec}.`:val?`${o.iso} marcada: ${val}.`:`${o.iso} sin observación.`);
   return;
   if(db){db.collection('ordenes').doc(o.id).set(upd,{merge:true}).catch(()=>flash('mx','No se pudo guardar el cambio en la base compartida.',false))}});
+const marcaDev=async(id,msgId)=>{const o=data.ordenes.find(x=>x.id===id);if(!o)return;
+  if(o.devuelta){if(!(await pregunta(`Quitar devolución · ${o.iso}`,'¿Seguro que esta orden NO fue devuelta? Volverá a quedar pendiente de devolver.')))return;
+    Object.assign(o,{devuelta:false,devuelta_fecha:'',devuelta_hora:'',devuelta_dia:''})}
+  else{const d=new Date();Object.assign(o,{devuelta:true,devuelta_fecha:fFecha(d),devuelta_hora:fHora(d),devuelta_dia:dISO(d)})}
+  const upd={devuelta:o.devuelta,devuelta_fecha:o.devuelta_fecha,devuelta_hora:o.devuelta_hora,devuelta_dia:o.devuelta_dia};
+  saveLocal();render();flash(msgId,o.devuelta?`↩ ${o.iso} devuelta a stock · ${o.devuelta_fecha} ${o.devuelta_hora}.`:`${o.iso} quedó pendiente de devolver.`,true);
+  if(db){db.collection('ordenes').doc(o.id).set(upd,{merge:true}).catch(()=>flash(msgId,'No se pudo guardar el cambio en la base compartida.',false))}};
+$('tbl').addEventListener('click',e=>{const b=e.target.closest('.dv');if(b)marcaDev(b.dataset.vid,'mx')});
 /* Eliminar (con confirmación en la misma fila) */
 $('tbl').addEventListener('click',async e=>{const b=e.target.closest('.del');if(!b)return;
   if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='¿Borrar?';b.style.color='#c8102e';setTimeout(()=>{if(b.isConnected){b.dataset.c='';b.textContent='✕';b.style.color=''}},3000);return}
@@ -556,7 +613,7 @@ function renderChart(){
   rows.forEach(r=>{(g[r.extra_prog]=g[r.extra_prog]||[]).push(r)});
   const fechas=Object.keys(g).sort(),max=Math.max(1,...fechas.map(f=>g[f].length));
   $('kTot').textContent=rows.length;$('kDes').textContent=rows.filter(r=>r._d).length;$('kRec').textContent=rows.filter(r=>r.reclamo==='Sí').length;$('kHoy').textContent=(g[hoy]||[]).length;
-  $('kVen').textContent=data.ordenes.map(conEstado).filter(r=>esProg(r)&&r.extra_prog&&r.extra_prog<hoy&&!r._d).length;
+  $('kVen').textContent=data.ordenes.map(conEstado).filter(r=>esProg(r)&&r.extra_prog&&r.extra_prog<hoy&&!r._d&&!r._v).length;
   if(!fechas.length){$('gXlsDia').classList.add('hide');$('chart').innerHTML='<div class="gempty" style="flex:1">No hay órdenes programadas con estos filtros.</div>';$('xl').innerHTML='';$('det').innerHTML='';return}
   if(gSel&&!g[gSel])gSel='';
   $('gLeg').innerHTML=(gApil==='desp'?'<span><i style="background:#2f7d32"></i>Despachadas</span><span><i style="background:var(--blue)"></i>En andén</span>':'<span><i style="background:#c8102e"></i>Con reclamo</span><span><i style="background:var(--blue)"></i>Sin reclamo</span>')
@@ -611,6 +668,38 @@ $('gXlsDia').addEventListener('click',()=>{if(!gSel)return;
   const rows=progFiltradas().filter(r=>r.extra_prog===gSel&&(gDet==='todas'||(gDet==='desp'?r._d:!r._d))).sort((a,b)=>a.ts-b.ts);
   if(!rows.length)return flash('gMsg','No hay órdenes para exportar en esa selección.',false);
   bajaXlsx([[`Programadas ${fmtD(gSel)}`,rows.map(filaProg)]],`Programadas_${gSel}_${{todas:'todas',desp:'despachadas',nodesp:'no_despachadas'}[gDet]}.xlsx`,'gMsg',rows.length)});
+/* Pestaña Devueltas */
+/* Estado de una orden "Devolver a stock": dev = devuelta · pen = pendiente (sigue en andén) · desp = se despachó sin marcar devuelta */
+const estDev=r=>r.devuelta?'dev':r._d?'desp':'pen';
+const devFiltradas=(sinEstado)=>{const q=keyIso($('dBus').value),est=$('dEst').value,d=$('dDesde').value,h=$('dHasta').value,u=$('dUbi').value;
+  return data.ordenes.map(conEstado).filter(r=>r.extra==='Devolver a stock').filter(r=>{const dia=r.devuelta?(r.devuelta_dia||aISO(r.devuelta_fecha)):aISO(r.extra_fecha)||aISO(r.fecha);
+    return(!q||keyIso(r.iso).includes(q))&&(sinEstado||est==='todas'||estDev(r)===est)&&(!d||dia>=d)&&(!h||dia<=h)&&(!u||r.ubicacion===u)})};
+function renderDev(){
+  const ubis=[...new Set(data.ordenes.filter(r=>r.extra==='Devolver a stock').map(r=>r.ubicacion).filter(Boolean))].sort(),cur=$('dUbi').value;
+  $('dUbi').innerHTML='<option value="">Todas</option>'+ubis.map(u=>`<option${u===cur?' selected':''}>${esc(u)}</option>`).join('');
+  const todas=devFiltradas(true),hoy=hoyISO();
+  $('vTot').textContent=todas.length;$('vDev').textContent=todas.filter(r=>estDev(r)==='dev').length;$('vPen').textContent=todas.filter(r=>estDev(r)==='pen').length;
+  $('vDsp').textContent=todas.filter(r=>estDev(r)==='desp').length;
+  $('vHoy').textContent=todas.filter(r=>r.devuelta&&(r.devuelta_dia||aISO(r.devuelta_fecha))===hoy).length;
+  document.querySelectorAll('#vKpis .kpi').forEach(k=>k.classList.toggle('kon',k.dataset.e===$('dEst').value));
+  const rows=devFiltradas().sort((a,b)=>(b.devuelta?(b.devuelta_dia||'')+b.devuelta_hora:'z')<(a.devuelta?(a.devuelta_dia||'')+a.devuelta_hora:'z')?-1:1);
+  const g={};rows.filter(r=>r.devuelta).forEach(r=>{const k=r.devuelta_dia||aISO(r.devuelta_fecha);g[k]=(g[k]||0)+1});
+  const ks=Object.keys(g).sort().reverse(),mx=Math.max(1,...Object.values(g));
+  $('dRes').innerHTML=ks.length?ks.map(k=>`<div><b>${g[k]}</b>${diaSem(k)} ${fmtD(k)}<span class="bar2" style="width:${Math.round(g[k]/mx*100)}%"></span></div>`).join(''):'<p class="sub" style="margin:0">Sin devoluciones con estos filtros.</p>';
+  $('dTit').textContent=`Detalle · ${rows.length} ${rows.length===1?'orden':'órdenes'}`;
+  $('dTbl').tBodies[0].innerHTML=rows.length?rows.map(r=>`<tr><td class="iso-c">${esc(r.iso)}</td><td>${esc(r.ubicacion)}</td><td class="t">${esc(r.fecha)}</td><td class="t">${esc(r.extra_fecha||'')}</td>`
+    +`<td class="${estDev(r)==='pen'?'pen':'ok'}">${{dev:'Devuelta',pen:'Pendiente',desp:'Despachada (sin devolver)'}[estDev(r)]}</td><td>${botonDev(r)}</td></tr>`).join('')
+    :`<tr><td class="empty" colspan="6">No hay órdenes con estos filtros.</td></tr>`}
+['dBus','dEst','dDesde','dHasta','dUbi'].forEach(i=>$(i).addEventListener(i==='dBus'?'input':'change',renderDev));
+$('dTbl').addEventListener('click',e=>{const b=e.target.closest('.dv');if(b)marcaDev(b.dataset.vid,'dMsg')});
+$('vKpis').addEventListener('click',e=>{const k=e.target.closest('button.kpi');if(!k)return;$('dEst').value=k.dataset.e;renderDev();$('dTit').scrollIntoView({behavior:'smooth',block:'start'})});
+$('dXls').addEventListener('click',()=>{const rows=devFiltradas();if(!rows.length)return flash('dMsg','No hay órdenes para exportar con estos filtros.',false);
+  const det=rows.map(r=>({'ISO':r.iso,'Ubicación':r.ubicacion,'Fecha ingreso':r.fecha,'Hora ingreso':r.hora,'Marcada devolver':`${r.extra_fecha||''} ${r.extra_hora||''}`.trim(),
+    'Orden devuelta':r.devuelta?'Sí':'No','Fecha devolución':r.devuelta_fecha||'','Hora devolución':r.devuelta_hora||'','Estado':{dev:'Devuelta a stock',pen:'Pendiente de devolver',desp:'Despachada sin marcar devuelta'}[estDev(r)],'QR completo':r.qr||''}));
+  const g={};rows.filter(r=>r.devuelta).forEach(r=>{const k=r.devuelta_dia||aISO(r.devuelta_fecha);g[k]=(g[k]||0)+1});
+  const res=Object.keys(g).sort().map(k=>({'Fecha devolución':fmtD(k),'Día':diaSem(k),'Devueltas':g[k]}));
+  res.push({'Fecha devolución':'TOTAL','Día':'','Devueltas':res.reduce((a,r)=>a+r['Devueltas'],0)});
+  bajaXlsx([['Resumen devueltas',res],['Detalle',det]],`Ordenes_devueltas_${stamp()}.xlsx`,'dMsg',rows.length)});
 /* Exportar Excel */
 $('xls').addEventListener('click',async()=>{
   if(!window.XLSX)return flash('mx','No se pudo cargar el generador de Excel. Revisa la conexión.',false);
@@ -618,7 +707,7 @@ $('xls').addEventListener('click',async()=>{
   const src=view==='ordenes'?filasOrdenes():data[view].slice();
   const rows=src.sort((a,b)=>a.ts-b.ts).filter(r=>!q||String(r.iso).toLowerCase().includes(q))
     .map(r=>view==='ordenes'
-      ?{'Fecha ingreso':r.fecha,'Hora ingreso':r.hora,'ISO':r.iso,'Ingresada antes':r.antes||'','Ubicación':r.ubicacion,'Observación':r.extra||'','Fecha programada':esProg(r)?fmtD(r.extra_prog):'','Reclamo':esProg(r)?(r.reclamo||''):'','Fecha observación':r.extra?`${r.extra_fecha||''} ${r.extra_hora||''}`.trim():'','Estado':r._d?'Despachada':'En andén',
+      ?{'Fecha ingreso':r.fecha,'Hora ingreso':r.hora,'ISO':r.iso,'Ingresada antes':r.antes||'','Ubicación':r.ubicacion,'Observación':r.extra||'','Fecha programada':esProg(r)?fmtD(r.extra_prog):'','Reclamo':esProg(r)?(r.reclamo||''):'','Fecha observación':r.extra?`${r.extra_fecha||''} ${r.extra_hora||''}`.trim():'','Orden devuelta':r.devuelta?'Sí':'','Fecha devolución':r.devuelta?`${r.devuelta_fecha||''} ${r.devuelta_hora||''}`.trim():'','Estado':r._d?'Despachada':r._v?'Devuelta a stock':'En andén',
         'Fecha despacho':r._d?r._d.fecha:'','Hora despacho':r._d?r._d.hora:'','Andén despacho':r._d?r._d.anden:'','Vehículo':r._d?r._d.vehiculo:'','QR completo':r.qr}
       :Object.fromEntries([...cols.map(([k,l])=>[l,r[k]]),['QR completo',r.qr]]));
   if(!rows.length)return flash('mx','No hay registros para exportar.',false);
@@ -626,7 +715,7 @@ $('xls').addEventListener('click',async()=>{
   ws['!cols']=Object.keys(rows[0]).map(k=>({wch:k==='QR completo'?30:k==='ISO'?16:14}));
   XLSX.utils.book_append_sheet(wb,ws,view==='ordenes'?'Ordenes en Anden':'Repites despachados');
   const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'}),d=new Date();
-  const name=`${view==='ordenes'?({anden:'Ordenes_en_Anden',desp:'Ordenes_despachadas',todas:'Ordenes_historico'}[filtro]):'Repites_despachados'}_${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.xlsx`;
+  const name=`${view==='ordenes'?({anden:'Ordenes_en_Anden',desp:'Ordenes_despachadas',dev:'Ordenes_devueltas',todas:'Ordenes_historico'}[filtro]):'Repites_despachados'}_${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.xlsx`;
   try{const url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
     const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
     flash('mx',`Excel generado: ${rows.length} registros.`,true)}
